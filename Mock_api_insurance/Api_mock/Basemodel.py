@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Literal, Optional
 from datetime import date, datetime
 
 
@@ -134,11 +134,12 @@ class CustomerResponse(BaseModel):
 class InsuranceProductCreate(BaseModel):
     product_name:      str
     product_code:      str
-    insurance_type:    str        # Life / Health / Auto / Property / Travel
+    insurance_type:    Literal["Life", "Health", "Auto", "Property", "Travel"]
     description:       Optional[str] = None
     min_premium:       Optional[float] = None
     max_sum_assured:   Optional[float] = None
     policy_term_years: Optional[int] = None
+    is_active:         int = 1
 
 class InsuranceProductResponse(BaseModel):
     product_id:        int
@@ -163,7 +164,12 @@ class PolicyCreate(BaseModel):
     end_date:          date
     sum_assured:       float
     annual_premium:    float
-    payment_frequency: Optional[str] = "Annual"
+    payment_frequency: Optional[
+        Literal["Monthly", "Quarterly", "Half-Yearly", "Annual"]
+    ] = "Annual"
+    status:            Literal[
+        "Active", "Lapsed", "Expired", "Cancelled", "Surrendered"
+    ] = "Active"
 
 class PolicyResponse(BaseModel):
     policy_id:         int
@@ -240,8 +246,9 @@ class PremiumCreate(BaseModel):
     policy_id:        int
     due_date:         date
     amount:           float
-    frequency:        str
+    frequency:        Literal["Monthly", "Quarterly", "Half-Yearly", "Annual"]
     grace_period_end: Optional[date] = None
+    status:           Literal["Paid", "Due", "Overdue", "Waived"] = "Due"
 
 class PremiumResponse(BaseModel):
     premium_id:       int
@@ -260,8 +267,11 @@ class PaymentCreate(BaseModel):
     premium_id:      Optional[int] = None
     amount_paid:     float
     payment_date:    datetime
-    payment_mode:    str       # Cash / Card / UPI / NEFT / RTGS / Cheque
+    payment_mode:    Literal[
+        "Cash", "Card", "UPI", "NEFT", "RTGS", "Cheque", "NetBanking"
+    ]
     transaction_ref: Optional[str] = None
+    status:          Literal["Success", "Failed", "Pending", "Refunded"] = "Success"
 
 class PaymentResponse(BaseModel):
     payment_id:      int
@@ -273,6 +283,43 @@ class PaymentResponse(BaseModel):
     transaction_ref: Optional[str] = None
     status:          str
     created_at:      datetime
+
+
+# ── PAYMENT RECEIPTS ──────────────────────────────────────────
+class PaymentReceiptCreate(BaseModel):
+    payment_id:    int
+    receipt_number: str
+    issued_date:   date
+    pdf_path:      Optional[str] = None
+
+
+# ── RISK PROFILES ─────────────────────────────────────────────
+class RiskProfileCreate(BaseModel):
+    customer_id:      int
+    risk_score:       Optional[float] = None
+    risk_category:    Optional[Literal["Low", "Medium", "High", "Very High"]] = None
+    assessment_notes: Optional[str] = None
+    assessed_on:      Optional[date] = None
+    assessed_by:      Optional[int] = None
+
+
+# ── UNDERWRITING DECISIONS ────────────────────────────────────
+class UnderwritingDecisionCreate(BaseModel):
+    policy_id:       int
+    underwriter_id:  Optional[int] = None
+    decision:        Literal["Approved", "Declined", "Modified", "Deferred"]
+    premium_loading: Optional[float] = 0
+    remarks:          Optional[str] = None
+
+
+# ── CENTRAL DOCUMENTS ─────────────────────────────────────────
+class DocumentCreate(BaseModel):
+    entity_type: Literal["Policy", "Claim", "Customer", "Payment"]
+    entity_id:   int
+    doc_type:    str
+    file_name:   str
+    file_path:   Optional[str] = None
+    uploaded_by: Optional[int] = None
 
 
 # ── CLAIMS ────────────────────────────────────────────────────
@@ -301,6 +348,23 @@ class ClaimResponse(BaseModel):
     last_updated:  datetime
 
 
+class ClaimUpdate(BaseModel):
+    claim_number:  str
+    policy_id:     int
+    customer_id:   int
+    incident_date: date
+    claim_date:    date
+    claim_type:    str
+    claim_amount:  float
+    description:   Optional[str] = None
+    status:        Optional[
+        Literal[
+            "Submitted", "Under Review", "Approved",
+            "Rejected", "Settled", "Withdrawn"
+        ]
+    ] = "Submitted"
+
+
 # ── CLAIM DOCUMENTS ───────────────────────────────────────────
 class ClaimDocumentCreate(BaseModel):
     claim_id:    int
@@ -327,7 +391,9 @@ class ClaimAssessmentCreate(BaseModel):
     assessment_date: date
     assessed_amount: Optional[float] = None
     remarks:         Optional[str] = None
-    recommendation:  Optional[str] = None   # Approve / Reject / Partial / Escalate
+    recommendation:  Optional[
+        Literal["Approve", "Reject", "Partial Approval", "Escalate"]
+    ] = None
 
 class ClaimAssessmentResponse(BaseModel):
     assessment_id:   int
@@ -373,8 +439,12 @@ class VehicleCreate(BaseModel):
     registration_no:  Optional[str] = None
     chassis_no:       Optional[str] = None
     engine_no:        Optional[str] = None
-    fuel_type:        Optional[str] = None   # Petrol / Diesel / CNG / Electric
-    vehicle_type:     Optional[str] = None   # 2-Wheeler / 4-Wheeler / Commercial
+    fuel_type:        Optional[
+        Literal["Petrol", "Diesel", "CNG", "Electric", "Hybrid"]
+    ] = None
+    vehicle_type:     Optional[
+        Literal["2-Wheeler", "4-Wheeler", "Commercial", "Heavy Vehicle"]
+    ] = None
     idv_value:        Optional[float] = None
 
 class VehicleResponse(BaseModel):

@@ -194,7 +194,7 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
                underwriter_id, assessor_id, admin_id):
     policy_number = f"DEMO-POL-{index:06d}"
     if cursor.execute(
-        "SELECT 1 FROM po   licies WHERE policy_number = ?", (policy_number,)
+        "SELECT 1 FROM policies WHERE policy_number = ?", (policy_number,)
     ).fetchone():
         return False
 

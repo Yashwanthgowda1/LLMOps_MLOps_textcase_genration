@@ -1,5 +1,6 @@
 
 from pwdlib import PasswordHash
+from pwdlib.exceptions import HashVerificationError, UnknownHashError
 
 password_hash = PasswordHash.recommended()
 
@@ -14,7 +15,11 @@ def verify_password(
     hashed_password: str
 ) -> bool:
     """Verify a password against its stored hash."""
-    return password_hash.verify(
-        plain_password,
-        hashed_password
-    )
+    try:
+        return password_hash.verify(plain_password, hashed_password)
+    except (HashVerificationError, UnknownHashError):
+        return False
+
+
+def is_password_hash(stored_password: str) -> bool:
+    return isinstance(stored_password, str) and stored_password.startswith("$argon2")

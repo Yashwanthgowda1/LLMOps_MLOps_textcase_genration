@@ -1,26 +1,37 @@
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 
-from Api_mock.auth import (
+from Mock_api_insurance.Api_mock.auth import (
     login, get_current_user, create_token, require_role,
     registration_new_user, create_agent_token, get_current_agent,
 )
-from Api_mock.audit import record_activity, record_activity_to_db
-from Api_mock.Basemodel import CustomerCreate, CustomerResponse,UserResponse, UserCreate
+from Mock_api_insurance.Api_mock.audit import record_activity, record_activity_to_db
+from Mock_api_insurance.Api_mock.Basemodel import CustomerCreate, CustomerResponse,UserResponse, UserCreate
+from Mock_api_insurance.Api_mock.database import DB_PATH, get_connection
+from Mock_api_insurance.Api_mock.routers import (
+    assets_router,
+    billing_router,
+    claims_router,
+    catalog_router,
+    risk_router,
+)
 from typing import List
-import Api_mock.Basemodel
+import Mock_api_insurance.Api_mock.Basemodel
 import sqlite3
 from fastapi import Depends, HTTPException, status
-
-DB_PATH = "Sqllite/insurance.db"
 
 app = FastAPI(title="Insurance Mock API")
 
 
 def _get_conn():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+    return get_connection(DB_PATH)
+
+
+app.include_router(catalog_router)
+app.include_router(billing_router)
+app.include_router(claims_router)
+app.include_router(risk_router)
+app.include_router(assets_router)
 
 
 def _record_activity(
@@ -420,11 +431,11 @@ def registration_customer_by_agent(
  #============== brach craetion +=============
 @app.post(
     "/branch",
-    response_model=Api_mock.Basemodel.BranchResponse,
+    response_model=Mock_api_insurance.Api_mock.Basemodel.BranchResponse,
     status_code=201
 )
 def create_branch(
-    data: Api_mock.Basemodel.BranchCreate,
+    data: Mock_api_insurance.Api_mock.Basemodel.BranchCreate,
     user=Depends(require_role("Admin"))
 ):
     conn = _get_conn()
@@ -481,7 +492,7 @@ def create_branch(
             (branch_id,)
         ).fetchone()
 
-        return Api_mock.Basemodel.BranchResponse(**dict(row))
+        return Mock_api_insurance.Api_mock.Basemodel.BranchResponse(**dict(row))
 
     finally:
         conn.close()
@@ -542,10 +553,10 @@ def create_branch(
 #     finally:
 #         conn.close()     
 @app.patch("/branchupdate/{branch_id}",
-           response_model=Api_mock.Basemodel.BranchResponse)
+           response_model=Mock_api_insurance.Api_mock.Basemodel.BranchResponse)
 def update_branch(
     branch_id: int,
-    data: Api_mock.Basemodel.BranchUpdate,
+    data: Mock_api_insurance.Api_mock.Basemodel.BranchUpdate,
     user=Depends(require_role("Admin"))
 ):
     conn = _get_conn()
@@ -616,16 +627,16 @@ def update_branch(
             (branch_id,)
         ).fetchone()
 
-        return Api_mock.Basemodel.BranchResponse(**dict(updated_row))
+        return Mock_api_insurance.Api_mock.Basemodel.BranchResponse(**dict(updated_row))
 
     finally:
         conn.close()
 
 @app.post(
     "/agent",
-    response_model=Api_mock.Basemodel.AgentTokenResponse)
+    response_model=Mock_api_insurance.Api_mock.Basemodel.AgentTokenResponse)
 # )but this still runs and blocks if not Admin
-def create_agent(data: Api_mock.Basemodel.AgentCreate, user=Depends(require_role("Admin"))):
+def create_agent(data: Mock_api_insurance.Api_mock.Basemodel.AgentCreate, user=Depends(require_role("Admin"))):
     conn = _get_conn()
     cursor = conn.cursor()
     try:
@@ -676,8 +687,8 @@ def create_agent(data: Api_mock.Basemodel.AgentCreate, user=Depends(require_role
         ).fetchone()
 
         token = create_agent_token(new_agent_id)
-        return Api_mock.Basemodel.AgentTokenResponse(
-            agent=Api_mock.Basemodel.AgentResponse(**dict(row)),
+        return Mock_api_insurance.Api_mock.Basemodel.AgentTokenResponse(
+            agent=Mock_api_insurance.Api_mock.Basemodel.AgentResponse(**dict(row)),
             access_token=token,
         )
     finally:
@@ -686,7 +697,7 @@ def create_agent(data: Api_mock.Basemodel.AgentCreate, user=Depends(require_role
 
 @app.get(
     "/agent/{agent_id}",
-    response_model=Api_mock.Basemodel.AgentResponse
+    response_model=Mock_api_insurance.Api_mock.Basemodel.AgentResponse
 )
 def get_agent(agent_id: int, current_agent: dict = Depends(get_current_agent)):
     # token must have been issued for this specific agent_id
@@ -718,18 +729,18 @@ def get_agent(agent_id: int, current_agent: dict = Depends(get_current_agent)):
             status_code=200,
         )
         conn.commit()
-        return Api_mock.Basemodel.AgentResponse(**dict(row))
+        return Mock_api_insurance.Api_mock.Basemodel.AgentResponse(**dict(row))
     finally:
         conn.close()
 
 
 @app.put(
     "/agent/{agent_id}",
-    response_model=Api_mock.Basemodel.AgentResponse
+    response_model=Mock_api_insurance.Api_mock.Basemodel.AgentResponse
 )
 def update_agent(
     agent_id: int,
-    data: Api_mock.Basemodel.AgentUpdate,
+    data: Mock_api_insurance.Api_mock.Basemodel.AgentUpdate,
     current_agent: dict = Depends(get_current_agent),
 ):
     if current_agent["agent_id"] != agent_id:
@@ -784,18 +795,18 @@ def update_agent(
         row = cursor.execute(
             "SELECT * FROM agents WHERE agent_id = ?", (agent_id,)
         ).fetchone()
-        return Api_mock.Basemodel.AgentResponse(**dict(row))
+        return Mock_api_insurance.Api_mock.Basemodel.AgentResponse(**dict(row))
     finally:
         conn.close()
 
 
 @app.patch(
     "/agent/{agent_id}",
-    response_model=Api_mock.Basemodel.AgentResponse
+    response_model=Mock_api_insurance.Api_mock.Basemodel.AgentResponse
 )
 def partial_update_agent(
     agent_id: int,
-    data: Api_mock.Basemodel.AgentPartialUpdate,
+    data: Mock_api_insurance.Api_mock.Basemodel.AgentPartialUpdate,
     current_agent: dict = Depends(get_current_agent),
 ):
     if current_agent["agent_id"] != agent_id:
@@ -847,6 +858,6 @@ def partial_update_agent(
         row = cursor.execute(
             "SELECT * FROM agents WHERE agent_id = ?", (agent_id,)
         ).fetchone()
-        return Api_mock.Basemodel.AgentResponse(**dict(row))
+        return Mock_api_insurance.Api_mock.Basemodel.AgentResponse(**dict(row))
     finally:
         conn.close()
