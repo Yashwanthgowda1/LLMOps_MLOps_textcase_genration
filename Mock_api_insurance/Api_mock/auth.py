@@ -9,6 +9,7 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import JWTError, jwt
 
 from .audit import record_activity, record_activity_to_db
+from .database import DB_PATH, get_connection
 from .password_utils import hash_password, verify_password
 
 dotenv.load_dotenv()
@@ -17,17 +18,13 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY environment variable must be set")
 ALGORITHM  = "HS256"
-DB_PATH    = "Sqllite/insurance.db"
-
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login", auto_error=False)
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 
 def _get_connection():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row   # rows behave like dicts
-    return conn
+    return get_connection(DB_PATH)
 
 
 def create_token(user_id: int, role: str) -> str:
