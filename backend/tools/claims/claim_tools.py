@@ -63,6 +63,7 @@ def update_claim(
 @tool
 def delete_claim(claim_id: int, config: RunnableConfig) -> str:
     """Delete a claim. Requires an Admin token."""
+    
     api_request("DELETE", f"/claims/{claim_id}", config=config)
     return f"Claim {claim_id} deleted."
 

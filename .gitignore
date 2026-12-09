@@ -3,3 +3,6 @@
 /FastApis_connection/
 .env
 .env.*
+**.docx
+**.xlsx
+Readme_phase.md

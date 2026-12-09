@@ -7,7 +7,7 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 from deepagents import create_deep_agent
-from langchain_groq import ChatGroq
+# from langchain_groq import ChatGroq
 from deepagents.backends import StateBackend
 from langgraph.checkpoint.memory import InMemorySaver
 from langchain_openai import ChatOpenAI
@@ -39,6 +39,7 @@ else:
 # )
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+BASE_URL=os.getenv('BASE_URL')
 
 if not OPENROUTER_API_KEY:
     raise RuntimeError("OPENROUTER_API_KEY environment variable is missing")
@@ -48,7 +49,7 @@ MODEL = "openai/gpt-oss-120b"
 llm = ChatOpenAI(
     model=MODEL,
     api_key=OPENROUTER_API_KEY,
-    base_url="https://openrouter.ai/api/v1",
+    base_url=BASE_URL,
     temperature=0,
     max_tokens=2000,
     timeout=None,
@@ -60,6 +61,7 @@ class InsuranceResponse(BaseModel):
     answer: str = Field(description="Human-readable response")
     status: str = Field(description="Insurance or claim or realted status")
     next_action: Optional[str] = None
+    tool_call: str =Field(description= "which tool call made")
 
 
 # NEW: Separate structured LLM for formatting the final response.
@@ -202,4 +204,4 @@ def agent_customer_details(
     if response.next_action:
         answer += f"\n\nNext action: {response.next_action}"
 
-    return answer
+    return answer, checkpointer, thread_id
