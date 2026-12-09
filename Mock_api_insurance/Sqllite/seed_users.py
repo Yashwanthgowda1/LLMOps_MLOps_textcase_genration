@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from Api_mock.password_utils import hash_password
 
-DB_PATH = "Sqllite/insurance.db"
+DB_PATH = Path(__file__).resolve().parent / "insurance.db"
 
 USERS = [
     ("admin@insurance.com",      "Admin User",       "admin123",    "Admin"),
@@ -21,7 +21,12 @@ cursor = conn.cursor()
 
 for email, name, password, role in USERS:
     cursor.execute(
-        "INSERT OR IGNORE INTO users (email, name, password_hash, role) VALUES (?, ?, ?, ?)",
+        """INSERT INTO users (email, name, password_hash, role)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(email) DO UPDATE SET
+               name = excluded.name,
+               password_hash = excluded.password_hash,
+               role = excluded.role""",
         (email, name, hash_password(password), role),
     )
     print(f"[OK] {role:<15} | email: {email:<30}")

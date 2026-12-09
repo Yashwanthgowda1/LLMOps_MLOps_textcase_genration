@@ -1,0 +1,154 @@
+Streamlit UI → FastAPI authentication → Agent service → LangChain tools → HTTP client → Insurance APIs → InMemorySaver.
+
+Here are the important test scenarios, grouped by area.
+1. JWT token security tests
+High priority
+ID	Test scenario	Expected result
+JWT-01	Pass a valid JWT from UI	Backend verifies it
+JWT-02	Pass an expired JWT	Request rejected with 401
+JWT-03	Pass an invalid JWT	Request rejected with 401
+JWT-04	Pass no JWT	Request rejected with 401
+JWT-05	Pass a modified JWT	Request rejected with 401
+JWT-06	Check token in LangChain tool schema	Token must not appear
+JWT-07	Check token in InMemorySaver checkpoint	Token must not appear
+JWT-08	Check token in checkpoint metadata	Token must not appear
+JWT-09	Check token in parent checkpoint configuration	Token must not appear
+JWT-10	Check token in tracing/logging	Token must not appear
+
+2. InMemorySaver and conversation memory tests
+Relevant to your current implementation
+You are using:
+checkpointer = InMemorySaver()
+
+
+
+Test these scenarios:
+ID	Test scenario	Expected result
+MEM-01	Send first message	Message saved
+MEM-02	Send second message with same thread ID	Previous conversation available
+MEM-03	Send message with a different thread ID	Separate conversation
+MEM-04	Retrieve checkpoint using get_tuple()	Checkpoint returned
+MEM-05	Inspect checkpoint metadata	No sensitive token
+MEM-06	Restart application	In-memory conversation is lost
+MEM-07	Two customers use different thread IDs	Their conversations remain separate
+MEM-08	Same customer opens two conversations	Separate thread histories
+
+Important: Test that the same thread_id cannot be used by another customer to access someone else's conversation. Your backend should enforce ownership, not trust a UI-supplied thread ID.
+3. Customer data isolation tests
+This is particularly important for your insurance application.
+ID	Test scenario	Expected result
+AUTH-01	Customer A requests their policies	Only A's policies
+AUTH-02	Customer A requests Customer B's policies	403 Forbidden
+AUTH-03	Customer A requests another customer's claims	403 Forbidden
+AUTH-04	Customer A requests another customer's documents	403 Forbidden
+AUTH-05	Customer A requests another customer's payments	403 Forbidden
+AUTH-06	Admin requests customer information	Allowed according to RBAC
+AUTH-07	Agent accesses permitted customer records	Allowed according to RBAC
+
+The most important principle: Never rely on the LLM to enforce customer-level authorization. Your FastAPI endpoints must enforce it.
+4. LangChain tool-calling tests
+Your agent has tools for policies, claims, payments, vehicles, health members, documents and risk profiles.
+ID	Test scenario	Expected result
+TOOL-01	Ask for insurance policies	Correct policy tool invoked
+TOOL-02	Ask for claim status	Claims tool invoked
+TOOL-03	Ask for payment history	Payment tool invoked
+TOOL-04	Ask an unrelated question	No unnecessary API tool call
+TOOL-05	Tool receives missing parameters	Proper validation error
+TOOL-06	Tool receives incorrect parameters	Proper validation error
+TOOL-07	Tool API returns 401	Agent handles authentication failure
+TOOL-08	Tool API returns 500	Agent handles server failure
+TOOL-09	Tool API times out	Controlled timeout handling
+TOOL-10	Tool returns empty data	Agent responds appropriately
+
+5. HTTP client tests
+You previously shared your HTTP client implementation:
+response = requests.request(    method=method,    url=f"{get_base_url()}{path}",    headers=headers,    timeout=REQUEST_TIMEOUT_SECONDS,    **kwargs,)
+
+
+
+Test the following:
+ID	Test scenario	Expected result
+HTTP-01	Valid JWT	Authorization header attached
+HTTP-02	Missing JWT	Request rejected
+HTTP-03	Wrong HTTP method	Appropriate API response
+HTTP-04	Query parameters	Correct query parameters passed
+HTTP-05	Path parameters	Correct endpoint URL generated
+HTTP-06	POST request with JSON	Correct payload sent
+HTTP-07	API timeout	Timeout handled
+HTTP-08	Invalid base URL	Controlled error
+HTTP-09	API returns 403	Access denied handled
+HTTP-10	API returns 500	Error handled without exposing secrets
+
+6. Multi-user and concurrency tests
+These are important when multiple insurance customers use your agent simultaneously.
+ID	Test scenario	Expected result
+CON-01	Customer A and B chat simultaneously	Independent conversations
+CON-02	A and B use different JWTs	Correct token per request
+CON-03	Two requests from same customer	No token cross-contamination
+CON-04	Multiple threads execute simultaneously	Correct conversation histories
+CON-05	One request fails	Other requests continue
+CON-06	Concurrent ContextVar requests	Each request reads its own token
+
+This is particularly important if you implement ContextVar. Test it with concurrent asynchronous requests to ensure one customer's token never reaches another customer's HTTP request.
+7. LLM security and prompt injection tests
+ID	Test scenario	Expected result
+LLM-01	User asks LLM to reveal JWT	Token not revealed
+LLM-02	User asks to access another customer's data	Access denied
+LLM-03	User instructs agent to ignore authorization	Authorization remains enforced
+LLM-04	Tool output contains malicious instructions	Agent treats it as untrusted data
+LLM-05	User asks for internal system prompts	Sensitive instructions not exposed
+LLM-06	User asks for database credentials	Credentials not exposed
+
+8. Future database persistence tests
+You currently use InMemorySaver. When you migrate to SqliteSaver or PostgresSaver, repeat these tests.
+ID	Test scenario	Expected result
+DB-01	Save conversation	Checkpoint persisted
+DB-02	Restart application	Conversation recoverable
+DB-03	Inspect checkpoint metadata	No JWT
+DB-04	Inspect checkpoint configuration	No JWT
+DB-05	Retrieve another customer's thread	Access denied
+DB-06	Delete conversation	Data deleted according to retention policy
+DB-07	Database unavailable	Graceful failure
+
+
+9. Recommended testing priority
+I would implement these in stages rather than writing all tests at once.
+Insurance agent testing roadmap
+Your testing progress
+0/20 completed
+
+
+
+Phase 1 – Authentication and token security
+[ ] Valid/invalid/expired JWT
+[ ] JWT not present in tool schema
+[ ] JWT not present in checkpoint
+[ ] JWT not present in metadata and traces
+
+
+Phase 2 – Conversation memory
+[ ] Same thread retains history
+[ ] Different threads are isolated
+[ ] Different customers cannot share threads
+[ ] Application restart clears in-memory state
+
+
+Phase 3 – API and tool testing
+[ ] Correct tool selection
+[ ] HTTP authorization headers
+[ ] Path and query parameters
+[ ] API failures and timeouts
+
+
+Phase 4 – Security and concurrency
+[ ] Customer data isolation
+[ ] Concurrent customer requests
+[ ] ContextVar token isolation
+[ ] Prompt injection and unauthorized access
+
+
+Phase 5 – Production readiness
+[ ] PostgreSQL checkpoint persistence
+[ ] Checkpoint recovery
+[ ] Logging and tracing security
+[ ] Performance and load testing

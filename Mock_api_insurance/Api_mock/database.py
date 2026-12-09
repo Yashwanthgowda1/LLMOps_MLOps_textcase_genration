@@ -18,8 +18,7 @@ DB_PATH = str(DATABASE_PATH)
 
 
 def get_connection(database_path: str | Path | None = None) -> sqlite3.Connection:
-    # extracting the db path
-    path = Path(database_path).expanduser().resolve() if database_path else DB_PATH
+    path = Path(database_path or DB_PATH).expanduser().resolve()
     if not path.is_file():
         raise RuntimeError(
             f"Insurance database not found at {path}. "

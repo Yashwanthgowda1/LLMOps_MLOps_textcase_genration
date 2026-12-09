@@ -6,7 +6,7 @@ from typing import Optional
 import dotenv
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from jose import JWTError, jwt
+from jwt import InvalidTokenError, decode, encode
 
 from .audit import record_activity, record_activity_to_db
 from .database import DB_PATH, get_connection
@@ -33,7 +33,7 @@ def create_token(user_id: int, role: str) -> str:
         "role": role,
         "exp":  datetime.now() + timedelta(hours=1),
     }
-    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    return encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
 # ── login endpoint logi
@@ -109,9 +109,9 @@ def get_current_user(token: Optional[str] = Depends(oauth2_scheme)) -> dict:
         )
         raise credentials_error
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload.get("sub"))
-    except (JWTError, TypeError, ValueError):
+    except (InvalidTokenError, TypeError, ValueError):
         record_activity_to_db(
             DB_PATH,
             event_type="TOKEN_AUTHENTICATION",
@@ -173,7 +173,7 @@ def create_agent_token(agent_id: int) -> str:
         "agent_id": agent_id,
         "exp": datetime.now() + timedelta(hours=1),
     }
-    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    return encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
 def get_current_agent(token: Optional[str] = Depends(oauth2_scheme)) -> dict:
@@ -193,9 +193,9 @@ def get_current_agent(token: Optional[str] = Depends(oauth2_scheme)) -> dict:
         )
         raise credentials_error
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         agent_id = int(payload.get("agent_id"))
-    except (JWTError, TypeError, ValueError):
+    except (InvalidTokenError, TypeError, ValueError):
         record_activity_to_db(
             DB_PATH,
             event_type="AGENT_TOKEN_AUTHENTICATION",

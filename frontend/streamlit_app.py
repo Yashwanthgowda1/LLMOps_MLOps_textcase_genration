@@ -1,7 +1,17 @@
 
-import streamlit as st
+import sys
+from pathlib import Path
 from uuid import uuid4
 
+import requests
+import streamlit as st
+
+project_root = Path(__file__).resolve().parents[1]
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
+
+from backend.tools.http_client import api_request
+from backend.agents.customer_agent import agent_customer_details
 
 # ---------------- SESSION STATE ----------------
 
@@ -25,18 +35,44 @@ with st.sidebar:
     st.title("🛡️ Insurance AI")
     st.markdown("### Customer Authentication")
 
-    token = st.text_input(
-        "Enter JWT Access Token",
-        type="password"
+    token_username_username = st.text_input(
+        "Email",
+        type="email",
+        placeholder="customer@insurance.com"
     )
+    token_username_password = st.text_input(
+            "password",
+            type="password"
+        )
 
-    if st.button("Set Token"):
-
-        if token.strip():
-            st.session_state.token = token.strip()
-            st.success("Token configured")
+    if st.button("Sign in"):
+        try:
+            response = api_request(
+                method="POST",
+                path="/login",
+                data={
+                    "username": token_username_username,
+                    "password": token_username_password,
+                },
+            )
+        except requests.HTTPError as error:
+            detail = "Invalid email or password"
+            if error.response is not None:
+                try:
+                    detail = error.response.json().get("detail", detail)
+                except requests.JSONDecodeError:
+                    pass
+            st.error(detail)
+        except requests.RequestException:
+            st.error("Cannot reach the backend API at http://localhost:8000")
         else:
-            st.error("Authentication token is required")
+            actual_tocken_genarted = response.json().get("access_token", "")
+
+            if isinstance(actual_tocken_genarted, str) and actual_tocken_genarted.strip():
+                st.session_state.token = actual_tocken_genarted.strip()
+                st.success("Login successful")
+            else:
+                st.error("Authentication token is required")
 
     st.divider()
 
@@ -126,9 +162,8 @@ if question:
 
                 try:
 
-                    from backend.agents.customer_agent import agent_customer_details
 
-                    answer = agent_customer_details(
+                    answer, checkpointer, thread_id = agent_customer_details(
                         user_input=question,
                         current_access_token=st.session_state.token,
                         thread_id=st.session_state.thread_id
@@ -139,7 +174,8 @@ if question:
                     # Store actual agent response
                     st.session_state.messages.append({
                         "role": "assistant",
-                        "content": answer
+                        "content": answer,
+                        "thred_id": thread_id
                     })
 
                 except Exception as error:
