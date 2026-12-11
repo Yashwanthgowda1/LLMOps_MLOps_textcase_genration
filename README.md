@@ -12,3 +12,6 @@ pip install -r requirments.txt
 
 
 source .venv/bin/activate
+
+
+python3 -m graphify extract .
