@@ -2,11 +2,21 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 
 from Mock_api_insurance.Api_mock.auth import (
-    login, get_current_user, create_token, require_role,
-    registration_new_user, create_agent_token, get_current_agent,
+    login,
+    get_current_user,
+    create_token,
+    require_role,
+    registration_new_user,
+    create_agent_token,
+    get_current_agent,
 )
 from Mock_api_insurance.Api_mock.audit import record_activity, record_activity_to_db
-from Mock_api_insurance.Api_mock.Basemodel import CustomerCreate, CustomerResponse,UserResponse, UserCreate
+from Mock_api_insurance.Api_mock.Basemodel import (
+    CustomerCreate,
+    CustomerResponse,
+    UserResponse,
+    UserCreate,
+)
 from Mock_api_insurance.Api_mock.database import DB_PATH, get_connection
 from Mock_api_insurance.Api_mock.routers import (
     assets_router,
@@ -56,6 +66,7 @@ def _record_activity(
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 
+
 @app.post("/login")
 def login_route(form_data: OAuth2PasswordRequestForm = Depends()):
     return login(form_data)
@@ -97,14 +108,10 @@ def generate_token(user=Depends(get_current_user)):
 #         conn.close()
 
 
-
-
 # GET one customer by ID
 # Admin/Agent can view anyone, Customer can only view their own
 @app.get("/customers/{customer_id}", response_model=CustomerResponse)
-def get_customer_profiles(
-    customer_id: int,
-    user=Depends(get_current_user)):
+def get_customer_profiles(customer_id: int, user=Depends(get_current_user)):
     conn = _get_conn()
 
     try:
@@ -118,7 +125,7 @@ def get_customer_profiles(
                 WHERE customer_id = ?
                   AND user_id = ?
                 """,
-                (customer_id, user["user_id"])
+                (customer_id, user["user_id"]),
             ).fetchone()
 
         # Admin: Can access any customer
@@ -130,7 +137,7 @@ def get_customer_profiles(
                 FROM customers
                 WHERE customer_id = ?
                 """,
-                (customer_id,)
+                (customer_id,),
             ).fetchone()
 
         # Agent: Can only access customers with policies
@@ -149,7 +156,7 @@ def get_customer_profiles(
                   AND a.user_id = ?
                 LIMIT 1
                 """,
-                (customer_id, user["user_id"])
+                (customer_id, user["user_id"]),
             ).fetchone()
 
         else:
@@ -163,10 +170,7 @@ def get_customer_profiles(
                 status_code=403,
             )
             conn.commit()
-            raise HTTPException(
-                status_code=403,
-                detail="Access denied"
-            )
+            raise HTTPException(status_code=403, detail="Access denied")
 
         if row is None:
             record_activity(
@@ -180,8 +184,7 @@ def get_customer_profiles(
             )
             conn.commit()
             raise HTTPException(
-                status_code=404,
-                detail="Customer not found or access denied"
+                status_code=404, detail="Customer not found or access denied"
             )
 
         record_activity(
@@ -262,8 +265,13 @@ def create_customer(data: CustomerCreate, user=Depends(get_current_user)):
                         OR (? IS NOT NULL AND pan_number = ?)
                         OR (? IS NOT NULL AND aadhar_number = ?)
                LIMIT 1""",
-            (data.email, data.pan_number, data.pan_number,
-             data.aadhar_number, data.aadhar_number),
+            (
+                data.email,
+                data.pan_number,
+                data.pan_number,
+                data.aadhar_number,
+                data.aadhar_number,
+            ),
         ).fetchone()
         if duplicate:
             if duplicate["email"] == data.email:
@@ -281,9 +289,21 @@ def create_customer(data: CustomerCreate, user=Depends(get_current_user)):
                (user_id, first_name, last_name, dob, gender, email,
                 phone, address, city, state, pincode, pan_number, aadhar_number)
                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-               (profile_user_id, data.first_name, data.last_name, str(data.dob),
-             data.gender.title() if data.gender else None, data.email, data.phone, data.address,
-             data.city, data.state, data.pincode, data.pan_number, data.aadhar_number)
+            (
+                profile_user_id,
+                data.first_name,
+                data.last_name,
+                str(data.dob),
+                data.gender.title() if data.gender else None,
+                data.email,
+                data.phone,
+                data.address,
+                data.city,
+                data.state,
+                data.pincode,
+                data.pan_number,
+                data.aadhar_number,
+            ),
         )
         record_activity(
             conn,
@@ -312,7 +332,9 @@ def create_customer(data: CustomerCreate, user=Depends(get_current_user)):
 
 # Admins can update any profile; customers can update their own profile.
 @app.put("/customers/{customer_id}", response_model=CustomerResponse)
-def update_customer(customer_id: int, data: CustomerCreate, user=Depends(get_current_user)):
+def update_customer(
+    customer_id: int, data: CustomerCreate, user=Depends(get_current_user)
+):
     if user["role"] not in ("Admin", "Customer"):
         _record_activity(
             event_type="CUSTOMER_UPDATE",
@@ -332,9 +354,19 @@ def update_customer(customer_id: int, data: CustomerCreate, user=Depends(get_cur
                pan_number=?, aadhar_number=?
                WHERE customer_id=?"""
         values = (
-            data.first_name, data.last_name, str(data.dob), data.gender,
-            data.email, data.phone, data.address, data.city, data.state,
-            data.pincode, data.pan_number, data.aadhar_number, customer_id,
+            data.first_name,
+            data.last_name,
+            str(data.dob),
+            data.gender,
+            data.email,
+            data.phone,
+            data.address,
+            data.city,
+            data.state,
+            data.pincode,
+            data.pan_number,
+            data.aadhar_number,
+            customer_id,
         )
         if user["role"] == "Customer":
             query += " AND user_id=?"
@@ -407,7 +439,6 @@ def delete_customer(customer_id: int, user=Depends(require_role("Admin"))):
         raise HTTPException(status_code=404, detail="Customer not found")
 
 
-
 @app.post("/registration", response_model=UserResponse, status_code=201)
 def registration_customer(registration: UserCreate):
     result = registration_new_user(registration.dict())
@@ -420,23 +451,19 @@ def registration_customer_by_agent(
     registration: UserCreate,
     user=Depends(require_role("Agent")),
 ):
-    result = registration_new_user(
-        registration.dict(), actor_user_id=user["user_id"]
-    )
+    result = registration_new_user(registration.dict(), actor_user_id=user["user_id"])
     return UserResponse(**result)
-    
 
-            
-         
- #============== brach craetion +=============
+
+# ============== brach craetion +=============
 @app.post(
     "/branch",
     response_model=Mock_api_insurance.Api_mock.Basemodel.BranchResponse,
-    status_code=201
+    status_code=201,
 )
 def create_branch(
     data: Mock_api_insurance.Api_mock.Basemodel.BranchCreate,
-    user=Depends(require_role("Admin"))
+    user=Depends(require_role("Admin")),
 ):
     conn = _get_conn()
     cursor = conn.cursor()
@@ -448,13 +475,12 @@ def create_branch(
             SELECT * FROM branches
             WHERE branch_name = ?
             """,
-            (data.branch_name,)
+            (data.branch_name,),
         ).fetchone()
 
         if existing_branch:
             raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Branch already exists"
+                status_code=status.HTTP_409_CONFLICT, detail="Branch already exists"
             )
 
         # Insert new branch
@@ -469,8 +495,8 @@ def create_branch(
                 data.region,
                 data.address,
                 data.contact_phone,
-                data.contact_email
-            )
+                data.contact_email,
+            ),
         )
 
         branch_id = cursor.lastrowid
@@ -488,8 +514,7 @@ def create_branch(
 
         # Get newly created branch
         row = cursor.execute(
-            "SELECT * FROM branches WHERE branch_id = ?",
-            (branch_id,)
+            "SELECT * FROM branches WHERE branch_id = ?", (branch_id,)
         ).fetchone()
 
         return Mock_api_insurance.Api_mock.Basemodel.BranchResponse(**dict(row))
@@ -497,10 +522,10 @@ def create_branch(
     finally:
         conn.close()
 
-
     # finally:
-       
-    #     conn.close()    
+
+    #     conn.close()
+
 
 # 422 -> Validation Error
 # @app.put("/branchupdate/{branch_id}", response_model=Api_mock.Basemodel.BranchResponse)
@@ -517,18 +542,18 @@ def create_branch(
 #             contact_phone = ?,
 #             contact_email = ?
 #         WHERE branch_id = ?
-#         ''', (data.branch_name, data.region, data.address, data.contact_phone, 
+#         ''', (data.branch_name, data.region, data.address, data.contact_phone,
 #               data.contact_email, branch_id))
-#         # update_last_details=cursor.lastrowid 
-#         # if(update_last_details==None):  
+#         # update_last_details=cursor.lastrowid
+#         # if(update_last_details==None):
 #         #     raise HTTPException(
 #         #                     status_code=status.HTTP_422_INTERNAL_SERVER_ERROR  ,
 #         #                     detail="Brach data is not successed"
-            
 
-#         #      
-#         # 
-#         #            )  
+
+#         #
+#         #
+#         #            )
 
 #         print("Received branch_id:", branch_id)
 #         # if cursor.rowcount == 0:
@@ -536,7 +561,7 @@ def create_branch(
 #         #     status_code=404,
 #         #     detail="Branch not found"
 #         # )
-    
+
 #         conn.commit()
 #         all_rows = cursor.execute(
 #             "SELECT branch_id, branch_name FROM branches"
@@ -546,18 +571,21 @@ def create_branch(
 
 #         print("Received branch_id:", branch_id)
 
-#         row=cursor.execute("SELECT * FROM branches WHERE branch_id=?", (branch_id,)).fetchone()  
-                
+#         row=cursor.execute("SELECT * FROM branches WHERE branch_id=?", (branch_id,)).fetchone()
+
 #         return Api_mock.Basemodel.BranchResponse(**dict(row))
 
+
 #     finally:
-#         conn.close()     
-@app.patch("/branchupdate/{branch_id}",
-           response_model=Mock_api_insurance.Api_mock.Basemodel.BranchResponse)
+#         conn.close()
+@app.patch(
+    "/branchupdate/{branch_id}",
+    response_model=Mock_api_insurance.Api_mock.Basemodel.BranchResponse,
+)
 def update_branch(
     branch_id: int,
     data: Mock_api_insurance.Api_mock.Basemodel.BranchUpdate,
-    user=Depends(require_role("Admin"))
+    user=Depends(require_role("Admin")),
 ):
     conn = _get_conn()
     cursor = conn.cursor()
@@ -567,15 +595,11 @@ def update_branch(
         update_data = data.model_dump(exclude_unset=True)
 
         if not update_data:
-            raise HTTPException(
-                status_code=400,
-                detail="No fields provided for update"
-            )
+            raise HTTPException(status_code=400, detail="No fields provided for update")
 
         # Check whether branch exists
         row = cursor.execute(
-            "SELECT * FROM branches WHERE branch_id=?",
-            (branch_id,)
+            "SELECT * FROM branches WHERE branch_id=?", (branch_id,)
         ).fetchone()
 
         if row is None:
@@ -589,15 +613,10 @@ def update_branch(
                 status_code=404,
             )
             conn.commit()
-            raise HTTPException(
-                status_code=404,
-                detail="Branch not found"
-            )
+            raise HTTPException(status_code=404, detail="Branch not found")
 
         # Dynamically construct UPDATE query
-        columns = ", ".join(
-            f"{column} = ?" for column in update_data.keys()
-        )
+        columns = ", ".join(f"{column} = ?" for column in update_data.keys())
 
         values = list(update_data.values())
         values.append(branch_id)
@@ -608,7 +627,7 @@ def update_branch(
             SET {columns}
             WHERE branch_id = ?
             """,
-            values
+            values,
         )
 
         record_activity(
@@ -623,8 +642,7 @@ def update_branch(
         conn.commit()
 
         updated_row = cursor.execute(
-            "SELECT * FROM branches WHERE branch_id=?",
-            (branch_id,)
+            "SELECT * FROM branches WHERE branch_id=?", (branch_id,)
         ).fetchone()
 
         return Mock_api_insurance.Api_mock.Basemodel.BranchResponse(**dict(updated_row))
@@ -632,31 +650,32 @@ def update_branch(
     finally:
         conn.close()
 
+
 @app.post(
-    "/agent",
-    response_model=Mock_api_insurance.Api_mock.Basemodel.AgentTokenResponse)
+    "/agent", response_model=Mock_api_insurance.Api_mock.Basemodel.AgentTokenResponse
+)
 # )but this still runs and blocks if not Admin
-def create_agent(data: Mock_api_insurance.Api_mock.Basemodel.AgentCreate, user=Depends(require_role("Admin"))):
+def create_agent(
+    data: Mock_api_insurance.Api_mock.Basemodel.AgentCreate,
+    user=Depends(require_role("Admin")),
+):
     conn = _get_conn()
     cursor = conn.cursor()
     try:
-        
+
         if data.user_id is None:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,     
+                status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Create the account first",
-
             )
-        all_ccount_ids=cursor.execute(
+        all_ccount_ids = cursor.execute(
             "SELECT user_id FROM users WHERE user_id =?", (data.user_id,)
         ).fetchone()
         if all_ccount_ids is None:
             raise HTTPException(
-                            status_code=status.HTTP_400_BAD_REQUEST,     
-                            detail="Create the account first",
-            
-                        )
-
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Create the account first",
+            )
 
         cursor.execute(
             """
@@ -666,10 +685,16 @@ def create_agent(data: Mock_api_insurance.Api_mock.Basemodel.AgentCreate, user=D
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_DATE))
             """,
             (
-                data.user_id, data.first_name, data.last_name,
-                data.email, data.phone, data.license_no,
-                data.branch_id, data.commission_rate, data.joined_date,
-            )
+                data.user_id,
+                data.first_name,
+                data.last_name,
+                data.email,
+                data.phone,
+                data.license_no,
+                data.branch_id,
+                data.commission_rate,
+                data.joined_date,
+            ),
         )
         new_agent_id = cursor.lastrowid
         record_activity(
@@ -697,7 +722,7 @@ def create_agent(data: Mock_api_insurance.Api_mock.Basemodel.AgentCreate, user=D
 
 @app.get(
     "/agent/{agent_id}",
-    response_model=Mock_api_insurance.Api_mock.Basemodel.AgentResponse
+    response_model=Mock_api_insurance.Api_mock.Basemodel.AgentResponse,
 )
 def get_agent(agent_id: int, current_agent: dict = Depends(get_current_agent)):
     # token must have been issued for this specific agent_id
@@ -710,7 +735,9 @@ def get_agent(agent_id: int, current_agent: dict = Depends(get_current_agent)):
             resource_id=agent_id,
             status_code=403,
         )
-        raise HTTPException(status_code=403, detail="Token does not belong to this agent")
+        raise HTTPException(
+            status_code=403, detail="Token does not belong to this agent"
+        )
 
     conn = _get_conn()
     try:
@@ -736,7 +763,7 @@ def get_agent(agent_id: int, current_agent: dict = Depends(get_current_agent)):
 
 @app.put(
     "/agent/{agent_id}",
-    response_model=Mock_api_insurance.Api_mock.Basemodel.AgentResponse
+    response_model=Mock_api_insurance.Api_mock.Basemodel.AgentResponse,
 )
 def update_agent(
     agent_id: int,
@@ -752,7 +779,9 @@ def update_agent(
             resource_id=agent_id,
             status_code=403,
         )
-        raise HTTPException(status_code=403, detail="Token does not belong to this agent")
+        raise HTTPException(
+            status_code=403, detail="Token does not belong to this agent"
+        )
 
     conn = _get_conn()
     cursor = conn.cursor()
@@ -765,10 +794,15 @@ def update_agent(
             WHERE agent_id=?
             """,
             (
-                data.first_name, data.last_name, data.email, data.phone,
-                data.license_no, data.branch_id, data.commission_rate,
+                data.first_name,
+                data.last_name,
+                data.email,
+                data.phone,
+                data.license_no,
+                data.branch_id,
+                data.commission_rate,
                 agent_id,
-            )
+            ),
         )
         if cursor.rowcount == 0:
             record_activity(
@@ -802,7 +836,7 @@ def update_agent(
 
 @app.patch(
     "/agent/{agent_id}",
-    response_model=Mock_api_insurance.Api_mock.Basemodel.AgentResponse
+    response_model=Mock_api_insurance.Api_mock.Basemodel.AgentResponse,
 )
 def partial_update_agent(
     agent_id: int,
@@ -818,7 +852,9 @@ def partial_update_agent(
             resource_id=agent_id,
             status_code=403,
         )
-        raise HTTPException(status_code=403, detail="Token does not belong to this agent")
+        raise HTTPException(
+            status_code=403, detail="Token does not belong to this agent"
+        )
 
     conn = _get_conn()
     cursor = conn.cursor()
@@ -830,9 +866,7 @@ def partial_update_agent(
 
         set_clause = ", ".join(f"{col}=?" for col in updates)
         values = list(updates.values()) + [agent_id]
-        cursor.execute(
-            f"UPDATE agents SET {set_clause} WHERE agent_id=?",values
-            )
+        cursor.execute(f"UPDATE agents SET {set_clause} WHERE agent_id=?", values)
         if cursor.rowcount == 0:
             record_activity(
                 conn,

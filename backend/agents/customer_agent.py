@@ -1,4 +1,3 @@
-
 import os
 import sys
 from pathlib import Path
@@ -7,7 +6,7 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 from deepagents import create_deep_agent
-# from langchain_groq import ChatGroq
+from langchain_groq import ChatGroq
 from deepagents.backends import StateBackend
 from langgraph.checkpoint.memory import InMemorySaver
 from langchain_openai import ChatOpenAI
@@ -39,7 +38,6 @@ else:
 # )
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-BASE_URL=os.getenv('BASE_URL')
 
 if not OPENROUTER_API_KEY:
     raise RuntimeError("OPENROUTER_API_KEY environment variable is missing")
@@ -49,27 +47,25 @@ MODEL = "openai/gpt-oss-120b"
 llm = ChatOpenAI(
     model=MODEL,
     api_key=OPENROUTER_API_KEY,
-    base_url=BASE_URL,
+    base_url="https://openrouter.ai/api/v1",
     temperature=0,
     max_tokens=2000,
     timeout=None,
     max_retries=2,
 )
 
+
 # 2. Pydantic output schema
 class InsuranceResponse(BaseModel):
     answer: str = Field(description="Human-readable response")
     status: str = Field(description="Insurance or claim or realted status")
     next_action: Optional[str] = None
-    tool_call: str =Field(description= "which tool call made")
+    tool_call: str = Field(description="Insurance or claim or related tools called")
 
 
 # NEW: Separate structured LLM for formatting the final response.
 # This call happens after the tool-enabled agent has finished. with strcured llm grq function
-structured_llm = llm.with_structured_output(
-    InsuranceResponse,
-    method="json_mode"
-)
+# structured_llm = llm.with_structured_output(InsuranceResponse, method="json_mode")
 
 
 # 3. Collect insurance tools
@@ -111,10 +107,8 @@ agent = create_deep_agent(
     ),
     backend=backend,
     subagents=subagents,
-
     # REMOVED: response_format=InsuranceResponse
     # Structured output is handled separately using structured_llm.
-
     interrupt_on={
         "create_claim": True,
         "delete_customer": True,
@@ -126,9 +120,7 @@ agent = create_deep_agent(
 
 # 7. Function called by Streamlit
 def agent_customer_details(
-    user_input: str,
-    current_access_token: str,
-    thread_id: str | None=None
+    user_input: str, current_access_token: str, thread_id: str | None = None
 ) -> str:
 
     if not current_access_token or not current_access_token.strip():
@@ -147,14 +139,9 @@ def agent_customer_details(
         }
     }
 
-    #2step Invoke agent
+    # 2step Invoke agent
     result = agent.invoke(
-        {
-            "messages": [
-                {"role": "user", "content": user_input}
-            ]
-        },
-        config=config
+        {"messages": [{"role": "user", "content": user_input}]}, config=config
     )
 
     # NEW: Check whether the agent paused for human approval.
@@ -169,31 +156,38 @@ def agent_customer_details(
         agent_answer = str(agent_answer)
 
     # NEW: Convert the agent's response into the Pydantic schema.
-    response = structured_llm.invoke(
-    f"""
-    Convert the following insurance agent response into a structured JSON object.
-
-    Return ONLY valid JSON with exactly these four keys:
-
-    {{
-        "answer": "A human-readable response for the user",
-        "status": "The insurance policy or claim status. Use 'Not provided' if unavailable.",
-        "next_action": "The next recommended action, or null if no action is required.",
-        "tool_call": "The name of the tool called by the agent. Use 'NOT Called' if no tool was called."
-    }}
-
-    Rules:
-    1. Do not invent or assume missing information.
-    2. Keep the answer clear and user-friendly.
-    3. Extract the actual insurance or claim status from the agent response.
-    4. Mention the actual tool name used to answer the user's question.
-    5. If multiple tools were called, mention all their names.
-    6. If no tool was called or tool information is unavailable, use "NOT Called".
-
-    Agent response:
-    {agent_answer}
-    """
+    response = InsuranceResponse(
+        answer=agent_answer,
+        status="Not provided",
+        next_action=None,
+        tool_call="NOT Called",
     )
+
+    # response = structured_llm.invoke(
+    # f"""
+    # Convert the following insurance agent response into a structured JSON object.
+
+    # Return ONLY valid JSON with exactly these four keys:
+
+    # {{
+    #     "answer": "A human-readable response for the user",
+    #     "status": "The insurance policy or claim status. Use 'Not provided' if unavailable.",
+    #     "next_action": "The next recommended action, or null if no action is required.",
+    #     "tool_call": "The name of the tool called by the agent. Use 'NOT Called' if no tool was called."
+    # }}
+
+    # Rules:
+    # 1. Do not invent or assume missing information.
+    # 2. Keep the answer clear and user-friendly.
+    # 3. Extract the actual insurance or claim status from the agent response.
+    # 4. Mention the actual tool name used to answer the user's question.
+    # 5. If multiple tools were called, mention all their names.
+    # 6. If no tool was called or tool information is unavailable, use "NOT Called".
+
+    # Agent response:
+    # {agent_answer}
+    # """
+    # )
 
     # Extract structured response
     answer = response.answer
@@ -204,4 +198,4 @@ def agent_customer_details(
     if response.next_action:
         answer += f"\n\nNext action: {response.next_action}"
 
-    return answer, checkpointer, thread_id
+    return answer

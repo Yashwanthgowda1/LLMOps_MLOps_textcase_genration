@@ -17,7 +17,6 @@ from .common import (
     update_record,
 )
 
-
 router = APIRouter(tags=["Risk and underwriting"])
 
 
@@ -106,8 +105,11 @@ def create_risk_profile(
         data.model_copy(update={"assessed_by": user["user_id"]}),
     )
     log_activity(
-        connection, user, event_type="RISK_PROFILE_CREATE",
-        resource_type="RISK_PROFILE", resource_id=record["risk_id"],
+        connection,
+        user,
+        event_type="RISK_PROFILE_CREATE",
+        resource_type="RISK_PROFILE",
+        resource_id=record["risk_id"],
         status_code=201,
     )
     return record
@@ -138,8 +140,11 @@ def update_risk_profile(
         immutable_fields={"customer_id", "assessed_by"},
     )
     log_activity(
-        connection, user, event_type="RISK_PROFILE_UPDATE",
-        resource_type="RISK_PROFILE", resource_id=risk_id,
+        connection,
+        user,
+        event_type="RISK_PROFILE_UPDATE",
+        resource_type="RISK_PROFILE",
+        resource_id=risk_id,
         status_code=200,
     )
     return record
@@ -161,8 +166,11 @@ def delete_risk_profile(
     ensure_customer_access(connection, row["customer_id"], user)
     delete_record(connection, "risk_profiles", "risk_id", risk_id)
     log_activity(
-        connection, user, event_type="RISK_PROFILE_DELETE",
-        resource_type="RISK_PROFILE", resource_id=risk_id,
+        connection,
+        user,
+        event_type="RISK_PROFILE_DELETE",
+        resource_type="RISK_PROFILE",
+        resource_id=risk_id,
         status_code=204,
     )
 
@@ -230,8 +238,11 @@ def create_underwriting_decision(
         data.model_copy(update={"underwriter_id": user["user_id"]}),
     )
     log_activity(
-        connection, user, event_type="UNDERWRITING_DECISION_CREATE",
-        resource_type="UNDERWRITING_DECISION", resource_id=record["decision_id"],
+        connection,
+        user,
+        event_type="UNDERWRITING_DECISION_CREATE",
+        resource_type="UNDERWRITING_DECISION",
+        resource_id=record["decision_id"],
         status_code=201,
     )
     return record
@@ -262,8 +273,11 @@ def update_underwriting_decision(
         immutable_fields={"policy_id", "underwriter_id"},
     )
     log_activity(
-        connection, user, event_type="UNDERWRITING_DECISION_UPDATE",
-        resource_type="UNDERWRITING_DECISION", resource_id=decision_id,
+        connection,
+        user,
+        event_type="UNDERWRITING_DECISION_UPDATE",
+        resource_type="UNDERWRITING_DECISION",
+        resource_id=decision_id,
         status_code=200,
     )
     return record
@@ -288,7 +302,10 @@ def delete_underwriting_decision(
     ensure_policy_access(connection, row["policy_id"], user)
     delete_record(connection, "underwriting_decisions", "decision_id", decision_id)
     log_activity(
-        connection, user, event_type="UNDERWRITING_DECISION_DELETE",
-        resource_type="UNDERWRITING_DECISION", resource_id=decision_id,
+        connection,
+        user,
+        event_type="UNDERWRITING_DECISION_DELETE",
+        resource_type="UNDERWRITING_DECISION",
+        resource_id=decision_id,
         status_code=204,
     )

@@ -1,4 +1,3 @@
-
 import os
 from typing import Any
 
@@ -23,7 +22,7 @@ def _access_token_from_config(config: RunnableConfig | None) -> str | None:
 
 
 def get_base_url() -> str:
-    base_url = os.getenv("BASE_URL_API")
+    base_url = os.getenv("BASEURL")
 
     if not base_url:
         raise RuntimeError("BASEURL environment variable is required")

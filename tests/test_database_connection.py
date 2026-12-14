@@ -1,37 +1,27 @@
-
-from pathlib import Path
 import sqlite3
 import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from Api_mock import database
 
 
-def test_database_connection(tmp_path):
+class DatabaseConnectionTests(unittest.TestCase):
+    def test_default_database_path_opens_connection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database_path = Path(directory) / "insurance.db"
+            sqlite3.connect(database_path).close()
 
-    # Arrange: Create an isolated temporary database
-    database_path = tmp_path / "insurance.db"
+            with patch.object(database, "DB_PATH", str(database_path)):
+                connection = database.get_connection()
+                try:
+                    result = connection.execute("SELECT 1").fetchone()[0]
+                finally:
+                    connection.close()
 
-    conn = sqlite3.connect(database_path)
-    conn.row_factory = sqlite3.Row
+            self.assertEqual(result, 1)
 
-    try:
-        # Create test table
-        conn.execute("CREATE TABLE probe (value INTEGER)")
 
-        # Insert test data
-        conn.execute("INSERT INTO probe VALUES (42)")
-        conn.commit()
-
-        # Verify database connection and data
-        value = conn.execute(
-            "SELECT value FROM probe"
-        ).fetchone()
-        print(value["value"])
-
-        assert value["value"] == 42
-
-    finally:
-        conn.close()
-
-    
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as temp_dir:
-        test_database_connection(Path(temp_dir))
+    unittest.main()

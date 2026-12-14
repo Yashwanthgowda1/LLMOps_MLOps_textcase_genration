@@ -28,8 +28,7 @@ class PasswordAuthTests(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.database_path = Path(self.temp_dir.name) / "users.db"
         with closing(sqlite3.connect(self.database_path)) as connection, connection:
-            connection.execute(
-                """CREATE TABLE users (
+            connection.execute("""CREATE TABLE users (
                     user_id INTEGER PRIMARY KEY,
                     email TEXT NOT NULL UNIQUE,
                     name TEXT NOT NULL,
@@ -38,8 +37,7 @@ class PasswordAuthTests(unittest.TestCase):
                     is_active INTEGER DEFAULT 1,
                     last_login DATETIME,
                     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-                )"""
-            )
+                )""")
         self.db_path_patch = patch.object(auth, "DB_PATH", str(self.database_path))
         self.db_path_patch.start()
 
@@ -48,11 +46,13 @@ class PasswordAuthTests(unittest.TestCase):
         self.temp_dir.cleanup()
 
     def test_registration_hashes_password_and_login_verifies_it(self):
-        result = auth.registration_new_user({
-            "email": "new@example.test",
-            "name": "New User",
-            "password": "safe-demo-password",
-        })
+        result = auth.registration_new_user(
+            {
+                "email": "new@example.test",
+                "name": "New User",
+                "password": "safe-demo-password",
+            }
+        )
 
         with closing(sqlite3.connect(self.database_path)) as connection, connection:
             stored_hash = connection.execute(
@@ -64,17 +64,21 @@ class PasswordAuthTests(unittest.TestCase):
         self.assertTrue(verify_password("safe-demo-password", stored_hash))
         self.assertNotIn("password_hash", result)
 
-        login_result = auth.login(SimpleNamespace(
-            username="new@example.test",
-            password="safe-demo-password",
-        ))
+        login_result = auth.login(
+            SimpleNamespace(
+                username="new@example.test",
+                password="safe-demo-password",
+            )
+        )
         self.assertEqual(login_result["user_id"], result["user_id"])
 
         with self.assertRaises(HTTPException) as error:
-            auth.login(SimpleNamespace(
-                username="new@example.test",
-                password="incorrect",
-            ))
+            auth.login(
+                SimpleNamespace(
+                    username="new@example.test",
+                    password="incorrect",
+                )
+            )
         self.assertEqual(error.exception.status_code, 401)
 
     def test_migration_hashes_existing_plaintext_password(self):

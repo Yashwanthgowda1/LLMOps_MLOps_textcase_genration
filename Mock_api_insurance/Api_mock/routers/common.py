@@ -9,7 +9,6 @@ from pydantic import BaseModel, ValidationError
 from ..audit import record_activity
 from ..database import get_connection
 
-
 STAFF_ROLES = {"Admin", "Underwriter", "Assessor"}
 
 
@@ -237,10 +236,7 @@ def update_record(
     merged.update(values)
     model_value = _validated(model, merged)
     record_values = model_value.model_dump()
-    updates = {
-        field: record_values[field]
-        for field in fields - immutable_fields
-    }
+    updates = {field: record_values[field] for field in fields - immutable_fields}
     assignments = ", ".join(f"{field} = ?" for field in updates)
     if table in {"policies", "claims"}:
         assignments += ", last_updated = CURRENT_TIMESTAMP"

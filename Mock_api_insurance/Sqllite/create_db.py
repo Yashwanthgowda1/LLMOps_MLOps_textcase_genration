@@ -5,7 +5,7 @@ DB_PATH = "Sqllite/insurance.db"
 SCHEMA_PATH = "Sqllite/schema.sql"
 
 
-def create_database(DB_PATH):
+def create_database():
     if os.path.exists(DB_PATH):
         print(f"[INFO] Database '{DB_PATH}' already exists. Skipping creation.")
         conn = sqlite3.connect(DB_PATH)
@@ -37,12 +37,13 @@ def verify_tables(cursor):
     print(f"\n[INFO] {len(tables)} tables created:")
     for (table,) in tables:
         cursor.execute(f"PRAGMA table_info({table});")
-         
+
         columns = cursor.fetchall()
-        col_names = [col[1] for col in columns] 
+        col_names = [col[1] for col in columns]
 
         print(f"  - {table:<30} ({len(columns)} columns)")
         print(f"columns: {col_names}")
 
+
 if __name__ == "__main__":
-    create_database(DB_PATH)
+    create_database()

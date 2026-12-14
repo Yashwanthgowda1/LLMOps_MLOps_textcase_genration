@@ -11,17 +11,32 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from Api_mock.password_utils import hash_password
 
-
 HERE = Path(__file__).resolve().parent
 SCHEMA_PATH = HERE / "schema.sql"
 DEFAULT_DB_PATH = HERE / "insurance.db"
 
 FIRST_NAMES = (
-    "Aarav", "Asha", "Dev", "Ira", "Kabir", "Meera", "Neel", "Riya",
-    "Sam", "Tara", "Vihaan", "Zoya",
+    "Aarav",
+    "Asha",
+    "Dev",
+    "Ira",
+    "Kabir",
+    "Meera",
+    "Neel",
+    "Riya",
+    "Sam",
+    "Tara",
+    "Vihaan",
+    "Zoya",
 )
 LAST_NAMES = (
-    "Demo", "Sample", "Test", "Example", "Mock", "Fixture", "Synthetic",
+    "Demo",
+    "Sample",
+    "Test",
+    "Example",
+    "Mock",
+    "Fixture",
+    "Synthetic",
 )
 LOCATIONS = (
     ("Bengaluru", "Karnataka", "560001"),
@@ -56,12 +71,17 @@ def add_months(value: date, months: int) -> date:
     month_index = value.month - 1 + months
     year = value.year + month_index // 12
     month = month_index % 12 + 1
-    day = min(value.day, (date(year + (month == 12), month % 12 + 1, 1) - timedelta(days=1)).day)
+    day = min(
+        value.day,
+        (date(year + (month == 12), month % 12 + 1, 1) - timedelta(days=1)).day,
+    )
     return date(year, month, day)
 
 
 def ensure_staff_user(cursor, email, name, role, demo_password_hash):
-    row = cursor.execute("SELECT user_id FROM users WHERE email = ?", (email,)).fetchone()
+    row = cursor.execute(
+        "SELECT user_id FROM users WHERE email = ?", (email,)
+    ).fetchone()
     if row:
         return row[0]
     cursor.execute(
@@ -85,12 +105,20 @@ def seed_reference_data(cursor, today, demo_password_hash):
             """INSERT INTO branches (branch_name, region, address, contact_phone, contact_email)
                SELECT ?, ?, ?, ?, ?
                WHERE NOT EXISTS (SELECT 1 FROM branches WHERE branch_name = ?)""",
-            (name, region, f"100 Test Avenue, {city}", "0000000000",
-             f"{name.lower().replace(' ', '.')}@example.test", name),
+            (
+                name,
+                region,
+                f"100 Test Avenue, {city}",
+                "0000000000",
+                f"{name.lower().replace(' ', '.')}@example.test",
+                name,
+            ),
         )
-        branch_ids.append(cursor.execute(
-            "SELECT branch_id FROM branches WHERE branch_name = ?", (name,)
-        ).fetchone()[0])
+        branch_ids.append(
+            cursor.execute(
+                "SELECT branch_id FROM branches WHERE branch_name = ?", (name,)
+            ).fetchone()[0]
+        )
 
     product_ids = {}
     for name, code, insurance_type, premium, max_assured, term in PRODUCTS:
@@ -99,23 +127,39 @@ def seed_reference_data(cursor, today, demo_password_hash):
                (product_name, product_code, insurance_type, description,
                 min_premium, max_sum_assured, policy_term_years)
                VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (name, code, insurance_type, "Synthetic product for local API testing.",
-             premium, max_assured, term),
+            (
+                name,
+                code,
+                insurance_type,
+                "Synthetic product for local API testing.",
+                premium,
+                max_assured,
+                term,
+            ),
         )
         product_ids[code] = cursor.execute(
             "SELECT product_id FROM insurance_products WHERE product_code = ?", (code,)
         ).fetchone()[0]
 
     admin_id = ensure_staff_user(
-        cursor, "demo.admin@example.test", "Demo Admin", "Admin",
+        cursor,
+        "demo.admin@example.test",
+        "Demo Admin",
+        "Admin",
         demo_password_hash,
     )
     underwriter_id = ensure_staff_user(
-        cursor, "demo.underwriter@example.test", "Demo Underwriter", "Underwriter",
+        cursor,
+        "demo.underwriter@example.test",
+        "Demo Underwriter",
+        "Underwriter",
         demo_password_hash,
     )
     assessor_id = ensure_staff_user(
-        cursor, "demo.assessor@example.test", "Demo Assessor", "Assessor",
+        cursor,
+        "demo.assessor@example.test",
+        "Demo Assessor",
+        "Assessor",
         demo_password_hash,
     )
 
@@ -123,7 +167,10 @@ def seed_reference_data(cursor, today, demo_password_hash):
     for number in range(1, 11):
         email = f"demo.agent.{number:03d}@example.test"
         user_id = ensure_staff_user(
-            cursor, email, f"Demo Agent User {number:03d}", "Agent",
+            cursor,
+            email,
+            f"Demo Agent User {number:03d}",
+            "Agent",
             demo_password_hash,
         )
         license_no = f"TEST-LIC-{number:06d}"
@@ -132,14 +179,24 @@ def seed_reference_data(cursor, today, demo_password_hash):
                (user_id, first_name, last_name, email, phone, license_no,
                 branch_id, commission_rate, status, joined_date)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (user_id, f"Agent{number:03d}", "Test", email, "0000000000",
-             license_no, branch_ids[(number - 1) % len(branch_ids)],
-             5.0 + (number % 4) * 0.25, "Active",
-             (today - timedelta(days=365 + number * 13)).isoformat()),
+            (
+                user_id,
+                f"Agent{number:03d}",
+                "Test",
+                email,
+                "0000000000",
+                license_no,
+                branch_ids[(number - 1) % len(branch_ids)],
+                5.0 + (number % 4) * 0.25,
+                "Active",
+                (today - timedelta(days=365 + number * 13)).isoformat(),
+            ),
         )
-        agent_ids.append(cursor.execute(
-            "SELECT agent_id FROM agents WHERE email = ?", (email,)
-        ).fetchone()[0])
+        agent_ids.append(
+            cursor.execute(
+                "SELECT agent_id FROM agents WHERE email = ?", (email,)
+            ).fetchone()[0]
+        )
 
     return branch_ids, product_ids, agent_ids, admin_id, underwriter_id, assessor_id
 
@@ -179,19 +236,40 @@ def add_customer(cursor, index, rng, today, demo_password_hash):
            (user_id, first_name, last_name, dob, gender, email, phone, address,
             city, state, pincode, pan_number, aadhar_number, kyc_status)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (user_id, first_name, last_name, birth_date.isoformat(),
-         rng.choice(("Male", "Female", "Other")), email,
-         f"00000{index % 100000:05d}", f"{index} Synthetic Road",
-         city, state, pincode, f"TESTPAN{index:06d}",
-         f"{index:012d}", rng.choices(
-             ("Verified", "Pending", "Rejected"), weights=(75, 20, 5), k=1
-         )[0]),
+        (
+            user_id,
+            first_name,
+            last_name,
+            birth_date.isoformat(),
+            rng.choice(("Male", "Female", "Other")),
+            email,
+            f"00000{index % 100000:05d}",
+            f"{index} Synthetic Road",
+            city,
+            state,
+            pincode,
+            f"TESTPAN{index:06d}",
+            f"{index:012d}",
+            rng.choices(("Verified", "Pending", "Rejected"), weights=(75, 20, 5), k=1)[
+                0
+            ],
+        ),
     )
     return cursor.lastrowid, True
 
 
-def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
-               underwriter_id, assessor_id, admin_id):
+def add_policy(
+    cursor,
+    index,
+    customer_id,
+    product_ids,
+    agent_ids,
+    today,
+    seed,
+    underwriter_id,
+    assessor_id,
+    admin_id,
+):
     policy_number = f"DEMO-POL-{index:06d}"
     if cursor.execute(
         "SELECT 1 FROM policies WHERE policy_number = ?", (policy_number,)
@@ -214,7 +292,8 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
     else:
         status = rng.choices(
             ("Active", "Lapsed", "Cancelled", "Surrendered"),
-            weights=(88, 6, 4, 2), k=1,
+            weights=(88, 6, 4, 2),
+            k=1,
         )[0]
 
     cursor.execute(
@@ -222,9 +301,18 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
            (policy_number, customer_id, product_id, agent_id, start_date, end_date,
             sum_assured, annual_premium, payment_frequency, status)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (policy_number, customer_id, product_id, agent_ids[(index - 1) % len(agent_ids)],
-         start_date.isoformat(), end_date.isoformat(), sum_assured, annual_premium,
-         frequency, status),
+        (
+            policy_number,
+            customer_id,
+            product_id,
+            agent_ids[(index - 1) % len(agent_ids)],
+            start_date.isoformat(),
+            end_date.isoformat(),
+            sum_assured,
+            annual_premium,
+            frequency,
+            status,
+        ),
     )
     policy_id = cursor.lastrowid
 
@@ -232,32 +320,53 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
         """INSERT INTO underwriting_decisions
            (policy_id, underwriter_id, decision, premium_loading, remarks, decided_at)
            VALUES (?, ?, ?, ?, ?, ?)""",
-        (policy_id, underwriter_id, "Approved", 0,
-         "Synthetic auto-approved demo application.", start_date.isoformat()),
+        (
+            policy_id,
+            underwriter_id,
+            "Approved",
+            0,
+            "Synthetic auto-approved demo application.",
+            start_date.isoformat(),
+        ),
     )
     cursor.execute(
         """INSERT INTO policy_coverage
            (policy_id, coverage_type, coverage_limit, deductible, exclusions)
            VALUES (?, ?, ?, ?, ?)""",
-        (policy_id, insurance_type, sum_assured, 5000,
-         "Pre-existing or intentional loss excluded in demo fixture."),
+        (
+            policy_id,
+            insurance_type,
+            sum_assured,
+            5000,
+            "Pre-existing or intentional loss excluded in demo fixture.",
+        ),
     )
     if index % 3 == 0:
         cursor.execute(
             """INSERT INTO policy_riders
                (policy_id, rider_type, coverage_amount, additional_premium)
                VALUES (?, ?, ?, ?)""",
-            (policy_id, rng.choice(("Accidental Benefit", "Critical Illness", "Roadside Assistance")),
-             round(sum_assured * 0.1, 2), round(annual_premium * 0.08, 2)),
+            (
+                policy_id,
+                rng.choice(
+                    ("Accidental Benefit", "Critical Illness", "Roadside Assistance")
+                ),
+                round(sum_assured * 0.1, 2),
+                round(annual_premium * 0.08, 2),
+            ),
         )
     cursor.execute(
         """INSERT INTO beneficiaries
            (policy_id, full_name, relationship, dob, percentage_share, contact_phone)
            VALUES (?, ?, ?, ?, ?, ?)""",
-        (policy_id, f"{FIRST_NAMES[index % len(FIRST_NAMES)]} {LAST_NAMES[index % len(LAST_NAMES)]}",
-         rng.choice(("Spouse", "Parent", "Child", "Sibling")),
-         (today - timedelta(days=rng.randint(18 * 365, 70 * 365))).isoformat(),
-         100, "0000000000"),
+        (
+            policy_id,
+            f"{FIRST_NAMES[index % len(FIRST_NAMES)]} {LAST_NAMES[index % len(LAST_NAMES)]}",
+            rng.choice(("Spouse", "Parent", "Child", "Sibling")),
+            (today - timedelta(days=rng.randint(18 * 365, 70 * 365))).isoformat(),
+            100,
+            "0000000000",
+        ),
     )
 
     interval = FREQUENCY_MONTHS[frequency]
@@ -268,7 +377,11 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
         due_date = add_months(start_date, installment * interval)
         if due_date > today:
             premium_status = "Due"
-        elif due_date < today - timedelta(days=45) and index % 11 == 0 and installment == 3:
+        elif (
+            due_date < today - timedelta(days=45)
+            and index % 11 == 0
+            and installment == 3
+        ):
             premium_status = "Overdue"
         elif due_date <= today and index % 17 == 0 and installment == 3:
             premium_status = "Waived"
@@ -278,26 +391,38 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
             """INSERT INTO premiums
                (policy_id, due_date, amount, frequency, status, grace_period_end)
                VALUES (?, ?, ?, ?, ?, ?)""",
-            (policy_id, due_date.isoformat(), installment_amount, frequency,
-             premium_status, (due_date + timedelta(days=30)).isoformat()),
+            (
+                policy_id,
+                due_date.isoformat(),
+                installment_amount,
+                frequency,
+                premium_status,
+                (due_date + timedelta(days=30)).isoformat(),
+            ),
         )
         premium_id = cursor.lastrowid
         premium_ids.append(premium_id)
         if premium_status == "Paid":
             payment_status = rng.choices(
                 ("Success", "Failed", "Pending", "Refunded"),
-                weights=(93, 3, 3, 1), k=1,
+                weights=(93, 3, 3, 1),
+                k=1,
             )[0]
             cursor.execute(
                 """INSERT INTO payments
                    (policy_id, premium_id, amount_paid, payment_date, payment_mode,
                     transaction_ref, status)
                    VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                (policy_id, premium_id, installment_amount,
-                 min(due_date + timedelta(days=rng.randint(0, 5)), today).isoformat()
-                 + " 10:00:00",
-                 rng.choice(PAYMENT_MODES), f"DEMO-PAY-{index:06d}-{installment + 1}",
-                 payment_status),
+                (
+                    policy_id,
+                    premium_id,
+                    installment_amount,
+                    min(due_date + timedelta(days=rng.randint(0, 5)), today).isoformat()
+                    + " 10:00:00",
+                    rng.choice(PAYMENT_MODES),
+                    f"DEMO-PAY-{index:06d}-{installment + 1}",
+                    payment_status,
+                ),
             )
             payment_id = cursor.lastrowid
             if payment_status == "Success":
@@ -305,9 +430,12 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
                     """INSERT INTO payment_receipts
                        (payment_id, receipt_number, issued_date, pdf_path)
                        VALUES (?, ?, ?, ?)""",
-                    (payment_id, f"DEMO-REC-{index:06d}-{installment + 1}",
-                     due_date.isoformat(),
-                     f"test-receipts/DEMO-REC-{index:06d}-{installment + 1}.pdf"),
+                    (
+                        payment_id,
+                        f"DEMO-REC-{index:06d}-{installment + 1}",
+                        due_date.isoformat(),
+                        f"test-receipts/DEMO-REC-{index:06d}-{installment + 1}.pdf",
+                    ),
                 )
 
     risk_category = rng.choices(
@@ -318,24 +446,38 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
         """INSERT INTO risk_profiles
            (customer_id, risk_score, risk_category, assessment_notes, assessed_on, assessed_by)
            VALUES (?, ?, ?, ?, ?, ?)""",
-        (customer_id, risk_score, risk_category,
-         "Synthetic risk assessment for test data.", today.isoformat(), underwriter_id),
+        (
+            customer_id,
+            risk_score,
+            risk_category,
+            "Synthetic risk assessment for test data.",
+            today.isoformat(),
+            underwriter_id,
+        ),
     )
     cursor.execute(
         """INSERT INTO documents
            (entity_type, entity_id, doc_type, file_name, file_path, uploaded_by)
            VALUES ('Policy', ?, 'Policy Schedule', ?, ?, ?)""",
-        (policy_id, f"{policy_number}-schedule.pdf",
-         f"test-documents/{policy_number}-schedule.pdf", admin_id),
+        (
+            policy_id,
+            f"{policy_number}-schedule.pdf",
+            f"test-documents/{policy_number}-schedule.pdf",
+            admin_id,
+        ),
     )
     cursor.execute(
         """INSERT INTO notifications
            (customer_id, notification_type, subject, message, sent_at, status)
            VALUES (?, ?, ?, ?, ?, ?)""",
-        (customer_id, rng.choice(("Email", "SMS", "Push", "WhatsApp")),
-         "Demo policy issued", f"Policy {policy_number} was issued for testing.",
-         datetime.now().isoformat(timespec="seconds"),
-         rng.choice(("Sent", "Delivered", "Pending"))),
+        (
+            customer_id,
+            rng.choice(("Email", "SMS", "Push", "WhatsApp")),
+            "Demo policy issued",
+            f"Policy {policy_number} was issued for testing.",
+            datetime.now().isoformat(timespec="seconds"),
+            rng.choice(("Sent", "Delivered", "Pending")),
+        ),
     )
 
     if insurance_type == "Auto":
@@ -344,12 +486,18 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
                (policy_id, make, model, manufacture_year, registration_no, chassis_no,
                 engine_no, fuel_type, vehicle_type, idv_value)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (policy_id, "Demo Motors", rng.choice(("Comet", "Orbit", "Pioneer")),
-             rng.randint(2017, today.year), f"TEST-REG-{index:06d}",
-             f"TEST-CHASSIS-{index:06d}", f"TEST-ENGINE-{index:06d}",
-             rng.choice(("Petrol", "Diesel", "CNG", "Electric", "Hybrid")),
-             rng.choice(("2-Wheeler", "4-Wheeler", "Commercial", "Heavy Vehicle")),
-             sum_assured),
+            (
+                policy_id,
+                "Demo Motors",
+                rng.choice(("Comet", "Orbit", "Pioneer")),
+                rng.randint(2017, today.year),
+                f"TEST-REG-{index:06d}",
+                f"TEST-CHASSIS-{index:06d}",
+                f"TEST-ENGINE-{index:06d}",
+                rng.choice(("Petrol", "Diesel", "CNG", "Electric", "Hybrid")),
+                rng.choice(("2-Wheeler", "4-Wheeler", "Commercial", "Heavy Vehicle")),
+                sum_assured,
+            ),
         )
     elif insurance_type == "Property":
         city, state, pincode = LOCATIONS[(index - 1) % len(LOCATIONS)]
@@ -358,10 +506,18 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
                (policy_id, property_type, address, city, state, pincode,
                 construction_type, built_year, sq_ft, market_value)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (policy_id, rng.choice(("Residential", "Commercial", "Industrial", "Land")),
-             f"{index} Synthetic Property Road", city, state, pincode,
-             rng.choice(("Concrete", "Brick", "Steel", "Mixed")),
-             rng.randint(1990, today.year), rng.randint(500, 5000), sum_assured),
+            (
+                policy_id,
+                rng.choice(("Residential", "Commercial", "Industrial", "Land")),
+                f"{index} Synthetic Property Road",
+                city,
+                state,
+                pincode,
+                rng.choice(("Concrete", "Brick", "Steel", "Mixed")),
+                rng.randint(1990, today.year),
+                rng.randint(500, 5000),
+                sum_assured,
+            ),
         )
     elif insurance_type == "Health":
         for member_number, relation in enumerate(("Self", "Spouse"), start=1):
@@ -370,21 +526,32 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
                    (policy_id, full_name, relationship, dob, gender, sum_insured,
                     pre_existing_conditions)
                    VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                (policy_id, f"Demo Member {index:06d}-{member_number}", relation,
-                 (today - timedelta(days=(30 + member_number * 5) * 365)).isoformat(),
-                 rng.choice(("Male", "Female", "Other")), sum_assured,
-                 "None reported" if index % 5 else "Synthetic test condition"),
+                (
+                    policy_id,
+                    f"Demo Member {index:06d}-{member_number}",
+                    relation,
+                    (
+                        today - timedelta(days=(30 + member_number * 5) * 365)
+                    ).isoformat(),
+                    rng.choice(("Male", "Female", "Other")),
+                    sum_assured,
+                    "None reported" if index % 5 else "Synthetic test condition",
+                ),
             )
     elif insurance_type == "Life":
         cursor.execute(
             """INSERT INTO life_insured
                (policy_id, full_name, dob, occupation, annual_income, smoker, medical_history)
                VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (policy_id, f"{FIRST_NAMES[index % len(FIRST_NAMES)]} {LAST_NAMES[index % len(LAST_NAMES)]}",
-             (today - timedelta(days=rng.randint(25 * 365, 60 * 365))).isoformat(),
-             rng.choice(("Engineer", "Teacher", "Designer", "Consultant")),
-             rng.randint(400000, 2500000), int(index % 7 == 0),
-             "Synthetic test history" if index % 13 == 0 else "None reported"),
+            (
+                policy_id,
+                f"{FIRST_NAMES[index % len(FIRST_NAMES)]} {LAST_NAMES[index % len(LAST_NAMES)]}",
+                (today - timedelta(days=rng.randint(25 * 365, 60 * 365))).isoformat(),
+                rng.choice(("Engineer", "Teacher", "Designer", "Consultant")),
+                rng.randint(400000, 2500000),
+                int(index % 7 == 0),
+                "Synthetic test history" if index % 13 == 0 else "None reported",
+            ),
         )
 
     if insurance_type != "Travel" and index % 4 == 0:
@@ -396,38 +563,65 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
             claim_number = f"DEMO-CLM-{index:06d}"
             claim_amount = round(sum_assured * rng.uniform(0.01, 0.25), 2)
             claim_status = rng.choices(
-                ("Submitted", "Under Review", "Approved", "Rejected", "Settled", "Withdrawn"),
-                weights=(15, 25, 15, 10, 30, 5), k=1,
+                (
+                    "Submitted",
+                    "Under Review",
+                    "Approved",
+                    "Rejected",
+                    "Settled",
+                    "Withdrawn",
+                ),
+                weights=(15, 25, 15, 10, 30, 5),
+                k=1,
             )[0]
             cursor.execute(
                 """INSERT INTO claims
                    (claim_number, policy_id, customer_id, incident_date, claim_date,
                     claim_type, claim_amount, description, status)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (claim_number, policy_id, customer_id, incident_date.isoformat(),
-                 claim_date.isoformat(), insurance_type, claim_amount,
-                 "Synthetic incident record created for API and workflow testing.",
-                 claim_status),
+                (
+                    claim_number,
+                    policy_id,
+                    customer_id,
+                    incident_date.isoformat(),
+                    claim_date.isoformat(),
+                    insurance_type,
+                    claim_amount,
+                    "Synthetic incident record created for API and workflow testing.",
+                    claim_status,
+                ),
             )
             claim_id = cursor.lastrowid
             cursor.execute(
                 """INSERT INTO claim_documents
                    (claim_id, doc_type, file_name, file_path, uploaded_by, is_verified)
                    VALUES (?, ?, ?, ?, ?, ?)""",
-                (claim_id, "Claim Form", f"{claim_number}-form.pdf",
-                 f"test-documents/{claim_number}-form.pdf", admin_id, 1),
+                (
+                    claim_id,
+                    "Claim Form",
+                    f"{claim_number}-form.pdf",
+                    f"test-documents/{claim_number}-form.pdf",
+                    admin_id,
+                    1,
+                ),
             )
             cursor.execute(
                 """INSERT INTO documents
                    (entity_type, entity_id, doc_type, file_name, file_path, uploaded_by)
                    VALUES ('Claim', ?, 'Supporting Evidence', ?, ?, ?)""",
-                (claim_id, f"{claim_number}-evidence.pdf",
-                 f"test-documents/{claim_number}-evidence.pdf", admin_id),
+                (
+                    claim_id,
+                    f"{claim_number}-evidence.pdf",
+                    f"test-documents/{claim_number}-evidence.pdf",
+                    admin_id,
+                ),
             )
             if claim_status != "Submitted":
                 recommendation = {
-                    "Approved": "Approve", "Settled": "Approve",
-                    "Rejected": "Reject", "Under Review": "Escalate",
+                    "Approved": "Approve",
+                    "Settled": "Approve",
+                    "Rejected": "Reject",
+                    "Under Review": "Escalate",
                     "Withdrawn": "Reject",
                 }[claim_status]
                 assessed_amount = round(claim_amount * rng.uniform(0.7, 1.0), 2)
@@ -436,9 +630,14 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
                        (claim_id, assessor_id, assessment_date, assessed_amount,
                         remarks, recommendation)
                        VALUES (?, ?, ?, ?, ?, ?)""",
-                    (claim_id, assessor_id,
-                     min(claim_date + timedelta(days=5), today).isoformat(),
-                     assessed_amount, "Synthetic assessor notes.", recommendation),
+                    (
+                        claim_id,
+                        assessor_id,
+                        min(claim_date + timedelta(days=5), today).isoformat(),
+                        assessed_amount,
+                        "Synthetic assessor notes.",
+                        recommendation,
+                    ),
                 )
                 if claim_status == "Settled":
                     cursor.execute(
@@ -446,18 +645,27 @@ def add_policy(cursor, index, customer_id, product_ids, agent_ids, today, seed,
                            (claim_id, settled_amount, settled_date, payment_mode,
                             bank_account, bank_ifsc, transaction_ref, settled_by)
                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                        (claim_id, assessed_amount,
-                         min(claim_date + timedelta(days=10), today).isoformat(),
-                         rng.choice(("NEFT", "RTGS", "UPI")),
-                         f"000000{index:06d}", "TEST0000001",
-                         f"DEMO-SET-{index:06d}", admin_id),
+                        (
+                            claim_id,
+                            assessed_amount,
+                            min(claim_date + timedelta(days=10), today).isoformat(),
+                            rng.choice(("NEFT", "RTGS", "UPI")),
+                            f"000000{index:06d}",
+                            "TEST0000001",
+                            f"DEMO-SET-{index:06d}",
+                            admin_id,
+                        ),
                     )
 
     cursor.execute(
         """INSERT INTO audit_logs
            (table_name, record_id, action, changed_by, new_value)
            VALUES ('policies', ?, 'INSERT', ?, ?)""",
-        (policy_id, admin_id, f'{{"policy_number":"{policy_number}","status":"{status}"}}'),
+        (
+            policy_id,
+            admin_id,
+            f'{{"policy_number":"{policy_number}","status":"{status}"}}',
+        ),
     )
     return True
 
@@ -486,10 +694,20 @@ def seed(database_path, customer_count, seed):
                 cursor, index, rng, today, demo_password_hash
             )
             new_customers += int(created)
-            new_policies += int(add_policy(
-                cursor, index, customer_id, product_ids, agent_ids, today, seed,
-                underwriter_id, assessor_id, admin_id,
-            ))
+            new_policies += int(
+                add_policy(
+                    cursor,
+                    index,
+                    customer_id,
+                    product_ids,
+                    agent_ids,
+                    today,
+                    seed,
+                    underwriter_id,
+                    assessor_id,
+                    admin_id,
+                )
+            )
         connection.commit()
         summary = {
             "customers": cursor.execute(
@@ -517,15 +735,21 @@ def main():
         description="Seed repeatable synthetic insurance workflows into SQLite."
     )
     parser.add_argument(
-        "--customers", type=int, default=1000,
+        "--customers",
+        type=int,
+        default=1000,
         help="Target number of demo customers and policies (default: 1000).",
     )
     parser.add_argument(
-        "--seed", type=int, default=20261109,
+        "--seed",
+        type=int,
+        default=20261109,
         help="Random seed for repeatable test data (default: 20261109).",
     )
     parser.add_argument(
-        "--database", type=Path, default=DEFAULT_DB_PATH,
+        "--database",
+        type=Path,
+        default=DEFAULT_DB_PATH,
         help=f"SQLite database path (default: {DEFAULT_DB_PATH}).",
     )
     args = parser.parse_args()
