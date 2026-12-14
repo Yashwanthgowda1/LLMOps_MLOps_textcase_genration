@@ -21,7 +21,6 @@ from .common import (
     update_record,
 )
 
-
 router = APIRouter(tags=["Insurance catalog and policies"])
 
 
@@ -64,8 +63,11 @@ def create_insurance_product(
     require_roles(user, "Admin")
     record = create_record(connection, "insurance_products", "product_id", data)
     log_activity(
-        connection, user, event_type="PRODUCT_CREATE",
-        resource_type="INSURANCE_PRODUCT", resource_id=record["product_id"],
+        connection,
+        user,
+        event_type="PRODUCT_CREATE",
+        resource_type="INSURANCE_PRODUCT",
+        resource_id=record["product_id"],
         status_code=201,
     )
     return record
@@ -80,18 +82,27 @@ def update_insurance_product(
 ):
     require_roles(user, "Admin")
     record = update_record(
-        connection, "insurance_products", "product_id", product_id,
-        data, InsuranceProductCreate,
+        connection,
+        "insurance_products",
+        "product_id",
+        product_id,
+        data,
+        InsuranceProductCreate,
     )
     log_activity(
-        connection, user, event_type="PRODUCT_UPDATE",
-        resource_type="INSURANCE_PRODUCT", resource_id=product_id,
+        connection,
+        user,
+        event_type="PRODUCT_UPDATE",
+        resource_type="INSURANCE_PRODUCT",
+        resource_id=product_id,
         status_code=200,
     )
     return record
 
 
-@router.delete("/insurance-products/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/insurance-products/{product_id}", status_code=status.HTTP_204_NO_CONTENT
+)
 def delete_insurance_product(
     product_id: int,
     connection: sqlite3.Connection = Depends(get_db),
@@ -101,8 +112,11 @@ def delete_insurance_product(
     _product_row(connection, product_id)
     delete_record(connection, "insurance_products", "product_id", product_id)
     log_activity(
-        connection, user, event_type="PRODUCT_DELETE",
-        resource_type="INSURANCE_PRODUCT", resource_id=product_id,
+        connection,
+        user,
+        event_type="PRODUCT_DELETE",
+        resource_type="INSURANCE_PRODUCT",
+        resource_id=product_id,
         status_code=204,
     )
 
@@ -159,8 +173,11 @@ def create_policy(
         connection, "policies", "policy_id", PolicyCreate.model_validate(payload)
     )
     log_activity(
-        connection, user, event_type="POLICY_CREATE",
-        resource_type="POLICY", resource_id=record["policy_id"],
+        connection,
+        user,
+        event_type="POLICY_CREATE",
+        resource_type="POLICY",
+        resource_id=record["policy_id"],
         status_code=201,
     )
     return record
@@ -176,13 +193,20 @@ def update_policy(
     require_roles(user, "Admin", "Agent")
     ensure_policy_access(connection, policy_id, user)
     record = update_record(
-        connection, "policies", "policy_id", policy_id,
-        data, PolicyCreate,
+        connection,
+        "policies",
+        "policy_id",
+        policy_id,
+        data,
+        PolicyCreate,
         immutable_fields={"customer_id", "agent_id"},
     )
     log_activity(
-        connection, user, event_type="POLICY_UPDATE",
-        resource_type="POLICY", resource_id=policy_id,
+        connection,
+        user,
+        event_type="POLICY_UPDATE",
+        resource_type="POLICY",
+        resource_id=policy_id,
         status_code=200,
     )
     return record
@@ -198,8 +222,11 @@ def delete_policy(
     ensure_policy_access(connection, policy_id, user)
     delete_record(connection, "policies", "policy_id", policy_id)
     log_activity(
-        connection, user, event_type="POLICY_DELETE",
-        resource_type="POLICY", resource_id=policy_id,
+        connection,
+        user,
+        event_type="POLICY_DELETE",
+        resource_type="POLICY",
+        resource_id=policy_id,
         status_code=204,
     )
 
@@ -232,12 +259,13 @@ def create_policy_coverage(
     ensure_policy_access(connection, policy_id, user)
     if data.policy_id != policy_id:
         raise HTTPException(status_code=400, detail="Policy ID does not match URL")
-    record = create_record(
-        connection, "policy_coverage", "coverage_id", data
-    )
+    record = create_record(connection, "policy_coverage", "coverage_id", data)
     log_activity(
-        connection, user, event_type="COVERAGE_CREATE",
-        resource_type="POLICY_COVERAGE", resource_id=record["coverage_id"],
+        connection,
+        user,
+        event_type="COVERAGE_CREATE",
+        resource_type="POLICY_COVERAGE",
+        resource_id=record["coverage_id"],
         status_code=201,
     )
     return record
@@ -275,13 +303,20 @@ def update_policy_coverage(
         raise HTTPException(status_code=404, detail="Coverage not found")
     ensure_policy_access(connection, current["policy_id"], user)
     record = update_record(
-        connection, "policy_coverage", "coverage_id", coverage_id,
-        data, PolicyCoverageCreate,
+        connection,
+        "policy_coverage",
+        "coverage_id",
+        coverage_id,
+        data,
+        PolicyCoverageCreate,
         immutable_fields={"policy_id"},
     )
     log_activity(
-        connection, user, event_type="COVERAGE_UPDATE",
-        resource_type="POLICY_COVERAGE", resource_id=coverage_id,
+        connection,
+        user,
+        event_type="COVERAGE_UPDATE",
+        resource_type="POLICY_COVERAGE",
+        resource_id=coverage_id,
         status_code=200,
     )
     return record
@@ -306,7 +341,10 @@ def delete_policy_coverage(
     ensure_policy_access(connection, current["policy_id"], user)
     delete_record(connection, "policy_coverage", "coverage_id", coverage_id)
     log_activity(
-        connection, user, event_type="COVERAGE_DELETE",
-        resource_type="POLICY_COVERAGE", resource_id=coverage_id,
+        connection,
+        user,
+        event_type="COVERAGE_DELETE",
+        resource_type="POLICY_COVERAGE",
+        resource_id=coverage_id,
         status_code=204,
     )

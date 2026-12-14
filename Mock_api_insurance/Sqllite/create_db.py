@@ -37,12 +37,13 @@ def verify_tables(cursor):
     print(f"\n[INFO] {len(tables)} tables created:")
     for (table,) in tables:
         cursor.execute(f"PRAGMA table_info({table});")
-         
+
         columns = cursor.fetchall()
-        col_names = [col[1] for col in columns] 
+        col_names = [col[1] for col in columns]
 
         print(f"  - {table:<30} ({len(columns)} columns)")
         print(f"columns: {col_names}")
+
 
 if __name__ == "__main__":
     create_database()

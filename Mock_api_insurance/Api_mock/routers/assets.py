@@ -19,7 +19,6 @@ from .common import (
     update_record,
 )
 
-
 router = APIRouter(tags=["Vehicles, health members, and documents"])
 
 
@@ -70,8 +69,12 @@ def list_vehicles(
     user: dict = Depends(get_current_user),
 ):
     return _list_policy_records(
-        connection, "vehicles", "vehicle_id",
-        accessible_policy_ids(connection, user), policy_id, user,
+        connection,
+        "vehicles",
+        "vehicle_id",
+        accessible_policy_ids(connection, user),
+        policy_id,
+        user,
     )
 
 
@@ -82,7 +85,8 @@ def get_vehicle(
     user: dict = Depends(get_current_user),
 ):
     ensure_policy_access(
-        connection, _policy_for_record(connection, "vehicles", "vehicle_id", vehicle_id),
+        connection,
+        _policy_for_record(connection, "vehicles", "vehicle_id", vehicle_id),
         user,
     )
     row = connection.execute(
@@ -102,8 +106,11 @@ def create_vehicle(
     ensure_policy_access(connection, data.policy_id, user)
     record = create_record(connection, "vehicles", "vehicle_id", data)
     log_activity(
-        connection, user, event_type="VEHICLE_CREATE",
-        resource_type="VEHICLE", resource_id=record["vehicle_id"],
+        connection,
+        user,
+        event_type="VEHICLE_CREATE",
+        resource_type="VEHICLE",
+        resource_id=record["vehicle_id"],
         status_code=201,
     )
     return record
@@ -118,17 +125,25 @@ def update_vehicle(
 ):
     require_roles(user, "Admin", "Agent", "Customer")
     ensure_policy_access(
-        connection, _policy_for_record(connection, "vehicles", "vehicle_id", vehicle_id),
+        connection,
+        _policy_for_record(connection, "vehicles", "vehicle_id", vehicle_id),
         user,
     )
     record = update_record(
-        connection, "vehicles", "vehicle_id", vehicle_id,
-        data, VehicleCreate,
+        connection,
+        "vehicles",
+        "vehicle_id",
+        vehicle_id,
+        data,
+        VehicleCreate,
         immutable_fields={"policy_id"},
     )
     log_activity(
-        connection, user, event_type="VEHICLE_UPDATE",
-        resource_type="VEHICLE", resource_id=vehicle_id,
+        connection,
+        user,
+        event_type="VEHICLE_UPDATE",
+        resource_type="VEHICLE",
+        resource_id=vehicle_id,
         status_code=200,
     )
     return record
@@ -142,13 +157,17 @@ def delete_vehicle(
 ):
     require_roles(user, "Admin", "Agent", "Customer")
     ensure_policy_access(
-        connection, _policy_for_record(connection, "vehicles", "vehicle_id", vehicle_id),
+        connection,
+        _policy_for_record(connection, "vehicles", "vehicle_id", vehicle_id),
         user,
     )
     delete_record(connection, "vehicles", "vehicle_id", vehicle_id)
     log_activity(
-        connection, user, event_type="VEHICLE_DELETE",
-        resource_type="VEHICLE", resource_id=vehicle_id,
+        connection,
+        user,
+        event_type="VEHICLE_DELETE",
+        resource_type="VEHICLE",
+        resource_id=vehicle_id,
         status_code=204,
     )
 
@@ -160,8 +179,12 @@ def list_health_members(
     user: dict = Depends(get_current_user),
 ):
     return _list_policy_records(
-        connection, "health_members", "member_id",
-        accessible_policy_ids(connection, user), policy_id, user,
+        connection,
+        "health_members",
+        "member_id",
+        accessible_policy_ids(connection, user),
+        policy_id,
+        user,
     )
 
 
@@ -172,7 +195,8 @@ def get_health_member(
     user: dict = Depends(get_current_user),
 ):
     ensure_policy_access(
-        connection, _policy_for_record(connection, "health_members", "member_id", member_id),
+        connection,
+        _policy_for_record(connection, "health_members", "member_id", member_id),
         user,
     )
     row = connection.execute(
@@ -192,8 +216,11 @@ def create_health_member(
     ensure_policy_access(connection, data.policy_id, user)
     record = create_record(connection, "health_members", "member_id", data)
     log_activity(
-        connection, user, event_type="HEALTH_MEMBER_CREATE",
-        resource_type="HEALTH_MEMBER", resource_id=record["member_id"],
+        connection,
+        user,
+        event_type="HEALTH_MEMBER_CREATE",
+        resource_type="HEALTH_MEMBER",
+        resource_id=record["member_id"],
         status_code=201,
     )
     return record
@@ -208,17 +235,25 @@ def update_health_member(
 ):
     require_roles(user, "Admin", "Agent", "Customer")
     ensure_policy_access(
-        connection, _policy_for_record(connection, "health_members", "member_id", member_id),
+        connection,
+        _policy_for_record(connection, "health_members", "member_id", member_id),
         user,
     )
     record = update_record(
-        connection, "health_members", "member_id", member_id,
-        data, HealthMemberCreate,
+        connection,
+        "health_members",
+        "member_id",
+        member_id,
+        data,
+        HealthMemberCreate,
         immutable_fields={"policy_id"},
     )
     log_activity(
-        connection, user, event_type="HEALTH_MEMBER_UPDATE",
-        resource_type="HEALTH_MEMBER", resource_id=member_id,
+        connection,
+        user,
+        event_type="HEALTH_MEMBER_UPDATE",
+        resource_type="HEALTH_MEMBER",
+        resource_id=member_id,
         status_code=200,
     )
     return record
@@ -232,13 +267,17 @@ def delete_health_member(
 ):
     require_roles(user, "Admin", "Agent", "Customer")
     ensure_policy_access(
-        connection, _policy_for_record(connection, "health_members", "member_id", member_id),
+        connection,
+        _policy_for_record(connection, "health_members", "member_id", member_id),
         user,
     )
     delete_record(connection, "health_members", "member_id", member_id)
     log_activity(
-        connection, user, event_type="HEALTH_MEMBER_DELETE",
-        resource_type="HEALTH_MEMBER", resource_id=member_id,
+        connection,
+        user,
+        event_type="HEALTH_MEMBER_DELETE",
+        resource_type="HEALTH_MEMBER",
+        resource_id=member_id,
         status_code=204,
     )
 
@@ -256,9 +295,7 @@ def _ensure_document_entity_access(
     elif entity_type == "Customer":
         ensure_customer_access(connection, entity_id, user)
     elif entity_type == "Payment":
-        policy_id = _policy_for_record(
-            connection, "payments", "payment_id", entity_id
-        )
+        policy_id = _policy_for_record(connection, "payments", "payment_id", entity_id)
         ensure_policy_access(connection, policy_id, user)
     else:
         raise HTTPException(status_code=400, detail="Unsupported document entity type")
@@ -269,9 +306,7 @@ def _accessible_customer_ids(
     user: dict,
 ) -> list[int]:
     if user.get("role") in STAFF_ROLES:
-        rows = connection.execute(
-            "SELECT customer_id FROM customers"
-        ).fetchall()
+        rows = connection.execute("SELECT customer_id FROM customers").fetchall()
     elif user.get("role") == "Customer":
         rows = connection.execute(
             "SELECT customer_id FROM customers WHERE user_id = ?",
@@ -323,9 +358,7 @@ def list_documents(
         return [dict(row) for row in rows]
 
     if user.get("role") in STAFF_ROLES:
-        rows = connection.execute(
-            "SELECT * FROM documents ORDER BY doc_id"
-        ).fetchall()
+        rows = connection.execute("SELECT * FROM documents ORDER BY doc_id").fetchall()
         return [dict(row) for row in rows]
 
     policy_ids = accessible_policy_ids(connection, user)
@@ -384,8 +417,11 @@ def create_document(
         data.model_copy(update={"uploaded_by": user["user_id"]}),
     )
     log_activity(
-        connection, user, event_type="DOCUMENT_CREATE",
-        resource_type="DOCUMENT", resource_id=record["doc_id"],
+        connection,
+        user,
+        event_type="DOCUMENT_CREATE",
+        resource_type="DOCUMENT",
+        resource_id=record["doc_id"],
         status_code=201,
     )
     return record
@@ -409,13 +445,20 @@ def update_document(
         connection, current["entity_type"], current["entity_id"], user
     )
     record = update_record(
-        connection, "documents", "doc_id", doc_id,
-        data, DocumentCreate,
+        connection,
+        "documents",
+        "doc_id",
+        doc_id,
+        data,
+        DocumentCreate,
         immutable_fields={"entity_type", "entity_id", "uploaded_by"},
     )
     log_activity(
-        connection, user, event_type="DOCUMENT_UPDATE",
-        resource_type="DOCUMENT", resource_id=doc_id,
+        connection,
+        user,
+        event_type="DOCUMENT_UPDATE",
+        resource_type="DOCUMENT",
+        resource_id=doc_id,
         status_code=200,
     )
     return record
@@ -439,7 +482,10 @@ def delete_document(
     )
     delete_record(connection, "documents", "doc_id", doc_id)
     log_activity(
-        connection, user, event_type="DOCUMENT_DELETE",
-        resource_type="DOCUMENT", resource_id=doc_id,
+        connection,
+        user,
+        event_type="DOCUMENT_DELETE",
+        resource_type="DOCUMENT",
+        resource_id=doc_id,
         status_code=204,
     )

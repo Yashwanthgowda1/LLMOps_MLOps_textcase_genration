@@ -16,7 +16,6 @@ from .common import (
     update_record,
 )
 
-
 router = APIRouter(tags=["Premiums and payments"])
 
 
@@ -136,8 +135,11 @@ def create_premium(
     ensure_policy_access(connection, data.policy_id, user)
     record = create_record(connection, "premiums", "premium_id", data)
     log_activity(
-        connection, user, event_type="PREMIUM_CREATE",
-        resource_type="PREMIUM", resource_id=record["premium_id"],
+        connection,
+        user,
+        event_type="PREMIUM_CREATE",
+        resource_type="PREMIUM",
+        resource_id=record["premium_id"],
         status_code=201,
     )
     return record
@@ -153,13 +155,20 @@ def update_premium(
     require_roles(user, "Admin", "Agent", "Underwriter")
     ensure_policy_access(connection, _policy_for_premium(connection, premium_id), user)
     record = update_record(
-        connection, "premiums", "premium_id", premium_id,
-        data, PremiumCreate,
+        connection,
+        "premiums",
+        "premium_id",
+        premium_id,
+        data,
+        PremiumCreate,
         immutable_fields={"policy_id"},
     )
     log_activity(
-        connection, user, event_type="PREMIUM_UPDATE",
-        resource_type="PREMIUM", resource_id=premium_id,
+        connection,
+        user,
+        event_type="PREMIUM_UPDATE",
+        resource_type="PREMIUM",
+        resource_id=premium_id,
         status_code=200,
     )
     return record
@@ -175,8 +184,11 @@ def delete_premium(
     ensure_policy_access(connection, _policy_for_premium(connection, premium_id), user)
     delete_record(connection, "premiums", "premium_id", premium_id)
     log_activity(
-        connection, user, event_type="PREMIUM_DELETE",
-        resource_type="PREMIUM", resource_id=premium_id,
+        connection,
+        user,
+        event_type="PREMIUM_DELETE",
+        resource_type="PREMIUM",
+        resource_id=premium_id,
         status_code=204,
     )
 
@@ -260,8 +272,11 @@ def create_payment(
             )
     record = create_record(connection, "payments", "payment_id", data)
     log_activity(
-        connection, user, event_type="PAYMENT_CREATE",
-        resource_type="PAYMENT", resource_id=record["payment_id"],
+        connection,
+        user,
+        event_type="PAYMENT_CREATE",
+        resource_type="PAYMENT",
+        resource_id=record["payment_id"],
         status_code=201,
     )
     return record
@@ -277,13 +292,20 @@ def update_payment(
     require_roles(user, "Admin", "Agent")
     ensure_policy_access(connection, _policy_for_payment(connection, payment_id), user)
     record = update_record(
-        connection, "payments", "payment_id", payment_id,
-        data, PaymentCreate,
+        connection,
+        "payments",
+        "payment_id",
+        payment_id,
+        data,
+        PaymentCreate,
         immutable_fields={"policy_id", "premium_id"},
     )
     log_activity(
-        connection, user, event_type="PAYMENT_UPDATE",
-        resource_type="PAYMENT", resource_id=payment_id,
+        connection,
+        user,
+        event_type="PAYMENT_UPDATE",
+        resource_type="PAYMENT",
+        resource_id=payment_id,
         status_code=200,
     )
     return record
@@ -299,8 +321,11 @@ def delete_payment(
     ensure_policy_access(connection, _policy_for_payment(connection, payment_id), user)
     delete_record(connection, "payments", "payment_id", payment_id)
     log_activity(
-        connection, user, event_type="PAYMENT_DELETE",
-        resource_type="PAYMENT", resource_id=payment_id,
+        connection,
+        user,
+        event_type="PAYMENT_DELETE",
+        resource_type="PAYMENT",
+        resource_id=payment_id,
         status_code=204,
     )
 
@@ -337,12 +362,13 @@ def create_payment_receipt(
     ensure_policy_access(connection, _policy_for_payment(connection, payment_id), user)
     if data.payment_id != payment_id:
         raise HTTPException(status_code=400, detail="Payment ID does not match URL")
-    record = create_record(
-        connection, "payment_receipts", "receipt_id", data
-    )
+    record = create_record(connection, "payment_receipts", "receipt_id", data)
     log_activity(
-        connection, user, event_type="PAYMENT_RECEIPT_CREATE",
-        resource_type="PAYMENT_RECEIPT", resource_id=record["receipt_id"],
+        connection,
+        user,
+        event_type="PAYMENT_RECEIPT_CREATE",
+        resource_type="PAYMENT_RECEIPT",
+        resource_id=record["receipt_id"],
         status_code=201,
     )
     return record
@@ -360,7 +386,9 @@ def get_payment_receipt(
     ).fetchone()
     if receipt is None:
         raise HTTPException(status_code=404, detail="Payment receipt not found")
-    ensure_policy_access(connection, _policy_for_payment(connection, receipt["payment_id"]), user)
+    ensure_policy_access(
+        connection, _policy_for_payment(connection, receipt["payment_id"]), user
+    )
     return dict(receipt)
 
 
@@ -375,13 +403,20 @@ def update_payment_receipt(
     payment_id, policy_id = _policy_for_receipt(connection, receipt_id)
     ensure_policy_access(connection, policy_id, user)
     record = update_record(
-        connection, "payment_receipts", "receipt_id", receipt_id,
-        data, PaymentReceiptCreate,
+        connection,
+        "payment_receipts",
+        "receipt_id",
+        receipt_id,
+        data,
+        PaymentReceiptCreate,
         immutable_fields={"payment_id"},
     )
     log_activity(
-        connection, user, event_type="PAYMENT_RECEIPT_UPDATE",
-        resource_type="PAYMENT_RECEIPT", resource_id=receipt_id,
+        connection,
+        user,
+        event_type="PAYMENT_RECEIPT_UPDATE",
+        resource_type="PAYMENT_RECEIPT",
+        resource_id=receipt_id,
         status_code=200,
     )
     return record
@@ -401,7 +436,10 @@ def delete_payment_receipt(
     ensure_policy_access(connection, policy_id, user)
     delete_record(connection, "payment_receipts", "receipt_id", receipt_id)
     log_activity(
-        connection, user, event_type="PAYMENT_RECEIPT_DELETE",
-        resource_type="PAYMENT_RECEIPT", resource_id=receipt_id,
+        connection,
+        user,
+        event_type="PAYMENT_RECEIPT_DELETE",
+        resource_type="PAYMENT_RECEIPT",
+        resource_id=receipt_id,
         status_code=204,
     )

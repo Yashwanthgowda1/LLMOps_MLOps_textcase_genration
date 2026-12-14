@@ -6,7 +6,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from Api_mock.password_utils import hash_password, is_password_hash
 
-
 HERE = Path(__file__).resolve().parent
 DEFAULT_DB_PATH = HERE / "insurance.db"
 

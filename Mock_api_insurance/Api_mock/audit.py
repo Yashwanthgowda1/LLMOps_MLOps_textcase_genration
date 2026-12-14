@@ -1,7 +1,6 @@
 import sqlite3
 from typing import Optional
 
-
 _CREATE_ACTIVITY_LOGS_TABLE = """
 CREATE TABLE IF NOT EXISTS activity_logs (
     event_id       INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27,10 +26,8 @@ def record_activity(
     status_code: Optional[int] = None,
 ) -> None:
     connection.execute(_CREATE_ACTIVITY_LOGS_TABLE)
-    connection.execute(
-        """CREATE INDEX IF NOT EXISTS idx_activity_actor_time
-           ON activity_logs(actor_user_id, created_at)"""
-    )
+    connection.execute("""CREATE INDEX IF NOT EXISTS idx_activity_actor_time
+           ON activity_logs(actor_user_id, created_at)""")
     connection.execute(
         """INSERT INTO activity_logs
            (actor_user_id, event_type, resource_type, resource_id, outcome, status_code)

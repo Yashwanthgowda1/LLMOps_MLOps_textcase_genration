@@ -17,11 +17,12 @@ dotenv.load_dotenv()
 SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY environment variable must be set")
-ALGORITHM  = "HS256"
+ALGORITHM = "HS256"
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login", auto_error=False)
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
+
 
 def _get_connection():
     return get_connection(DB_PATH)
@@ -29,9 +30,9 @@ def _get_connection():
 
 def create_token(user_id: int, role: str) -> str:
     payload = {
-        "sub":  str(user_id),
+        "sub": str(user_id),
         "role": role,
-        "exp":  datetime.now() + timedelta(hours=1),
+        "exp": datetime.now() + timedelta(hours=1),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
@@ -39,12 +40,13 @@ def create_token(user_id: int, role: str) -> str:
 # ── login endpoint logi
 # c ───────────────────────────────────────────────────────
 
+
 def login(form_data: OAuth2PasswordRequestForm = Depends()):
     """
     Accepts username (treated as email) + password via form body.
     Returns a Bearer token on success.
     """
-    conn   = _get_connection()
+    conn = _get_connection()
     try:
         user = conn.execute(
             "SELECT user_id, name, email, role, password_hash, is_active FROM users WHERE email = ?",
@@ -83,15 +85,16 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()):
         conn.commit()
         return {
             "access_token": token,
-            "token_type":   "bearer",
-            "user_id":      user["user_id"],
-            "role":         user["role"],
+            "token_type": "bearer",
+            "user_id": user["user_id"],
+            "role": user["role"],
         }
     finally:
         conn.close()
 
 
 # ── token verification (use as Depends in protected routes) ───────────────────
+
 
 def get_current_user(token: Optional[str] = Depends(oauth2_scheme)) -> dict:
     credentials_error = HTTPException(
@@ -145,11 +148,13 @@ def get_current_user(token: Optional[str] = Depends(oauth2_scheme)) -> dict:
 
 # ── RBAC — role based access control ─────────────────────────────────────────
 
+
 def require_role(*allowed_roles: str):
     """
     Usage:  Depends(require_role("admin"))
             Depends(require_role("admin", "agent"))
     """
+
     def check(current_user: dict = Depends(get_current_user)):
         if current_user["role"] not in allowed_roles:
             record_activity_to_db(
@@ -165,6 +170,7 @@ def require_role(*allowed_roles: str):
                 detail=f"Access denied. Required role: {list(allowed_roles)}",
             )
         return current_user
+
     return check
 
 
@@ -225,32 +231,28 @@ def get_current_agent(token: Optional[str] = Depends(oauth2_scheme)) -> dict:
     return {"agent_id": agent_id, "user_id": agent["user_id"]}
 
 
-def registration_new_user(
-    details: dict, actor_user_id: Optional[int] = None
-) -> dict:
+def registration_new_user(details: dict, actor_user_id: Optional[int] = None) -> dict:
     """Create a customer login account; callers cannot choose a privileged role."""
     conn = _get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute(
-            "SELECT user_id FROM users WHERE email = ?", (details["email"],)
-        )
+        cursor.execute("SELECT user_id FROM users WHERE email = ?", (details["email"],))
         if cursor.fetchone():
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Email already registered",
             )
-            
-        # hashing the password before store    # 
+
+        # hashing the password before store    #
         cursor.execute(
-                "INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, ?)",
-                (
-                    details["email"],
-                    details["name"],
-                    hash_password(details["password"]),
-                    "Customer",
-                ),
-            )
+            "INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, ?)",
+            (
+                details["email"],
+                details["name"],
+                hash_password(details["password"]),
+                "Customer",
+            ),
+        )
         user_id = cursor.lastrowid
         record_activity(
             conn,
@@ -264,7 +266,8 @@ def registration_new_user(
         conn.commit()
         row = cursor.execute(
             """SELECT user_id, email, name, role, is_active, last_login, created_at
-               FROM users WHERE user_id = ?""", (user_id,),
+               FROM users WHERE user_id = ?""",
+            (user_id,),
         ).fetchone()
         return dict(row)
     except sqlite3.IntegrityError as exc:
@@ -274,20 +277,3 @@ def registration_new_user(
         ) from exc
     finally:
         conn.close()
-
-
-
-
-   
-
-
-
-    
-        
-
-       
-
-    
-
-
-
