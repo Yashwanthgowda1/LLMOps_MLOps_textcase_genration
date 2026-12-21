@@ -3,3 +3,7 @@
 /FastApis_connection/
 .env
 .env.*
+chroma_db/
+embedding_cache/
+private_car_product***/
+project_architecture/
