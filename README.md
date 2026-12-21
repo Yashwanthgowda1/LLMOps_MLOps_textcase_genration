@@ -10,6 +10,7 @@ source /workspaces/LLMOps_MLOps_textcase_genration/.venv/bin/activate
 pip install --upgrade pip
 pip install -r requirments.txt
 
+python -m uvicorn Mock_api_insurance.Api_mock.Mock_api:app --reload --port 8001
 
 source .venv/bin/activate
 

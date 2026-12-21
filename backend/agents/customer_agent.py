@@ -13,6 +13,7 @@ from langchain_openai import ChatOpenAI
 
 if __package__:
     from ..tools import registry
+    
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from backend.tools import registry
@@ -86,8 +87,11 @@ subagents = [
             "You are an insurance research specialist. "
             "The customer authenticates through the Streamlit UI. Never ask for "
             "their access token, username, or password. "
-            "Use available read-only tools and return accurate information. else return Not found"
-            "Never invent information."
+            "Use customer and policy API tools for account-specific facts. Use "
+            "search_company_guidance for policy coverage, exclusions, company "
+            "guidelines, or general claim rejection reasons. Never infer that a "
+            "customer's claim was rejected or why; state a recorded decision "
+            "only when an API result explicitly provides it. Never invent facts."
         ),
         "tools": insurance_tools,
         "model": llm,
@@ -162,7 +166,16 @@ agent = create_deep_agent(
         "You are an insurance assistant. The customer authenticates through the "
         "Streamlit UI. Never ask for, repeat, or reveal their access token, "
         "username, or password. Use the available authenticated tools for "
-        "account-specific requests."
+        "account-specific requests. Use search_company_guidance for policy "
+        "coverage, exclusions, company guidelines, and general claim rejection "
+        "reasons. Use customer/claim API tools for customer-specific records and "
+        "status. Do not describe a general rejection reason as the reason for a "
+        "customer's claim: report a rejection only if an API result confirms it, "
+        "and give a reason only if that result provides one. If it does not, say "
+        "the specific decision or reason is not available in the records. For "
+        "questions unrelated to insurance, policies, claims, or company support, "
+        "politely explain that you can only help with those topics and do not "
+        "call tools. Never invent facts or make coverage guarantees."
     ),
     backend=backend,
     subagents=subagents,
@@ -194,9 +207,20 @@ def agent_customer_details(
 
     # 2step Invoke agent
     result = agent.invoke(
-        {"messages": [{"role": "user", "content": user_input}]}, config=config
+        {"messages": [
+            
+            {
+            "role": "user",
+             
+            "content": user_input
+            
+            }
+            
+            ]
+         },
+        config=config
+        
     )
-
     # NEW: Check whether the agent paused for human approval.
     # Do not format an interrupted execution as a final answer.
     if result.get("__interrupt__"):
@@ -205,9 +229,10 @@ def agent_customer_details(
     # NEW: Extract the agent's final response as plain text.
     agent_answer = result["messages"][-1].content
 
-    if not isinstance(agent_answer, str):
-        agent_answer = str(agent_answer)
 
+    
+    if not isinstance(agent_answer, str):
+            agent_answer = str(agent_answer)
     # NEW: Convert the agent's response into the Pydantic schema.
     response = InsuranceResponse(
         answer=agent_answer,

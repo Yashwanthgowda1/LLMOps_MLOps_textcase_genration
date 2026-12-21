@@ -25,7 +25,7 @@ files = document_load_docling(pdf_directory)
 def document_ingestion_extraction(files):
 
     all_documents = []
-    for file in files[:2]: 
+    for file in files: 
         extracted_document = documents_parser(file)
         cleaned_content = clean_document(extracted_document["content"])
         elements = [
@@ -81,18 +81,13 @@ def document_ingestion_extraction(files):
 
     print(f"\nTotal documents extracted: {len(all_documents)}")
     print(f"JSON saved at: {output_path}")
-    
-    
-
     return all_documents
-
-
 
 
 alldocumnets=document_ingestion_extraction(files)
 # read file
 with open( "extracted_documents.json", "r", encoding="utf-8") as file:
         extracted_data = json.load(file)
-print(extracted_data)
+# print(extracted_data)
         
 

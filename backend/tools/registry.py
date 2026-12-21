@@ -2,7 +2,7 @@ from langchain_core.tools import BaseTool
 
 from . import customer_tools
 from . import claims, documents, health_members, insurance_products
-from . import payments, policies, risk_profiles, underwriting, vehicles
+from . import payments, policies, risk_profiles, underwriting, vehicles, company_guidance
 
 
 def get_insurance_tools() -> list[BaseTool]:
@@ -24,6 +24,7 @@ def get_insurance_tools() -> list[BaseTool]:
         risk_profiles,
         underwriting,
         vehicles,
+        company_guidance,
     ):
         for name in tools_package.__all__:
             tool = getattr(tools_package, name)
