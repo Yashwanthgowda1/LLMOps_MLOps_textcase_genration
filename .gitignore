@@ -3,3 +3,5 @@
 /FastApis_connection/
 .env
 .env.*
+chroma_db/
+embedding_cache/

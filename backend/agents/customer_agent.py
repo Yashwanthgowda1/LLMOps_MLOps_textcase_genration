@@ -95,6 +95,65 @@ subagents = [
 ]
 
 
+approval_tool_names = [
+    "create_customer",
+    "update_customer",
+    "delete_customer",
+    "create_claim",
+    "update_claim",
+    "delete_claim",
+    "create_claim_document",
+    "update_claim_document",
+    "delete_claim_document",
+    "create_claim_assessment",
+    "update_claim_assessment",
+    "delete_claim_assessment",
+    "create_claim_settlement",
+    "update_claim_settlement",
+    "delete_claim_settlement",
+    "create_document",
+    "update_document",
+    "delete_document",
+    "create_health_member",
+    "update_health_member",
+    "delete_health_member",
+    "create_insurance_product",
+    "update_insurance_product",
+    "delete_insurance_product",
+    "create_vehicle",
+    "update_vehicle",
+    "delete_vehicle",
+    "create_premium",
+    "update_premium",
+    "delete_premium",
+    "create_payment",
+    "update_payment",
+    "delete_payment",
+    "create_payment_receipt",
+    "update_payment_receipt",
+    "delete_payment_receipt",
+    "create_policy",
+    "update_policy",
+    "delete_policy",
+    "create_policy_coverage",
+    "update_policy_coverage",
+    "delete_policy_coverage",
+    "create_risk_profile",
+    "update_risk_profile",
+    "delete_risk_profile",
+    "create_underwriting_decision",
+    "update_underwriting_decision",
+    "delete_underwriting_decision",
+]
+
+registered_tool_names = {tool.name for tool in insurance_tools}
+interrupt_on = {
+    tool_name: True
+    for tool_name in approval_tool_names
+    if tool_name in registered_tool_names
+}
+
+
 # 6. Create agent only once
 agent = create_deep_agent(
     model=llm,
@@ -107,13 +166,7 @@ agent = create_deep_agent(
     ),
     backend=backend,
     subagents=subagents,
-    # REMOVED: response_format=InsuranceResponse
-    # Structured output is handled separately using structured_llm.
-    interrupt_on={
-        "create_claim": True,
-        "delete_customer": True,
-        "information_not_present": True,
-    },
+    interrupt_on=interrupt_on,
     checkpointer=checkpointer,
 )
 
